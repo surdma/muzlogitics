@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [tool.poetry]
-packages = [{include = "onthego", from = "src"}]
+packages = [{include = "onthego", from = "."}]
 
 
 [build-system]

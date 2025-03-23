@@ -4,5 +4,5 @@ assets
 media
 
 dump.rdb
-
+venv
 # package.json
