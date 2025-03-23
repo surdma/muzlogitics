@@ -2,6 +2,8 @@ services:
   web:
     container_name: muz_app
     build: .
+    env_file:
+      - .env
     volumes:
       - .:/app
     ports:
