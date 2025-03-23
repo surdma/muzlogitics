@@ -33,11 +33,13 @@ INSTALLED_APPS = [
     "logistic",
     "django_browser_reload",
     "compressor",
-    "django_vite",
 ]
+
+ALLOWED_HOSTS = ["*"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -216,10 +218,12 @@ UNFOLD = {
                         "icon": "local_shipping",
                         "link": reverse_lazy("admin:logistic_shipment_changelist"),
                     },
-                      {
+                    {
                         "title": _("Shipment History"),
                         "icon": "local_shipping",
-                        "link": reverse_lazy("admin:logistic_shipmenthistory_changelist"),
+                        "link": reverse_lazy(
+                            "admin:logistic_shipmenthistory_changelist"
+                        ),
                     },
                     {
                         "title": _("Shippers"),
