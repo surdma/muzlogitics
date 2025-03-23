@@ -15,6 +15,8 @@ RUN poetry install
 ENV SECRET_KEY=${SECRET_KEY}
 ENV PORT=${PORT}
 
+RUN ls /app
+RUN poetry env activate
 RUN python manage.py makemigrations
 RUN python manage.py migrate
 RUN python manage.py collectstatic -y
