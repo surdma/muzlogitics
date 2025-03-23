@@ -1,0 +1,45 @@
+<section x-data="shipmentMode" class="flex flex-col w-full h-auto  py-12">
+  <h3 class="text-3xl font-bold mb-4 text-center">Shipping & Logistics Services</h3>
+
+  <h1 class="my-4  font-normal tracking-tight text-center">
+    Because we understand that your top priority is to get your goods to your customers on time and in full, we
+    offer a full spectrum of transport logistics solutions to ensure you have the flexibility to send different
+    sizes of consignment without having to find a new provider.
+</h1>
+
+  <!-- Parent div for flex row -->
+  <div class="flex w-full flex-col md:flex-row gap-4 h-[850px] md:h-[350px] pt-4 items-center justify-evenly">
+    <template x-for="mode in shipmentModes" :key="mode.name">
+      <div
+        class="w-full h-full flex flex-col rounded-3xl shadow-3xl bg-no-repeat bg-cover bg-center cursor-pointer hover:border-4 hover:border-amber-600 duration-75"
+        :style="`background-image: url('${mode.image}')`">
+        <div class="flex flex-col h-full justify-end">
+          <div class="flex justify-between items-center w-full px-6 bg-black/30 rounded-3xl">
+            <h3 class="text-white text-2xl p-5 " x-text="`${mode.name} Freight`"></h3>
+   
+
+            <div
+              class="text-white border border-white  focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-full text-sm p-2.5 text-center inline-flex items-center">
+
+              <svg fill="currentColor" class="h-4 w-4 text-white" version="1.1" id="Layer_1"
+                xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+                viewBox="0 0 242.133 242.133" xml:space="preserve" aria-hidden="true">
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+                <g id="SVGRepo_iconCarrier">
+                  <path id="XMLID_24_"
+                    d="M190.919,212.133h-69.853c-8.284,0-15,6.716-15,15s6.716,15,15,15h106.065c8.284,0,15-6.716,15-15V121.066 c0-8.284-6.716-15-15-15s-15,6.716-15,15v69.854L25.607,4.394c-5.858-5.858-15.356-5.858-21.213,0 c-5.858,5.858-5.858,15.356,0,21.213L190.919,212.133z">
+                  </path>
+                </g>
+              </svg>
+              <span class="sr-only">Icon description</span>
+            </div>
+
+
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+</section>

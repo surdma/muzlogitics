@@ -1,0 +1,121 @@
+<section x-data="{isTrack: true}" class="my-12 w-full min-h-full rounded-4xl flex items-center justify-start">
+    <div
+        class="min-h-full flex flex-col md:flex-row h-full w-full rounded-4xl px-4 py-8 md:p-8 bg-no-repeat bg-cover bg-[url('https://t3.ftcdn.net/jpg/05/75/29/28/360_F_575292816_mjCdByDu0dPFoyLllso6cRCkpIO6au91.jpg')]">
+        <!-- Left Section -->
+        <div class="flex flex-1 flex-col items-start justify-center w-full md:w-1/2 md:pr-8 pb-8">
+            <h2
+                class="w-full md:w-2/3 text-2xl text-center md:text-start md:text-4xl text-white font-semibold md:leading-tight">
+                Track or calculate approximate cost of delivery for your shipments
+            </h2>
+            <div class="flex w-full mt-12 gap-2 text-white items-center">
+                <p class="text-sm md:text-xl font-semibold">Shipment Tracking</p>
+                <label class="inline-flex items-center cursor-pointer">
+                    <input type="radio" x-bind:checked="! isTrack" class="sr-only peer"
+                        x-on:click="isTrack = ! isTrack">
+                    <div
+                        class="relative w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-orange-600">
+                    </div>
+                </label>
+                <p class="text-sm md:text-xl font-semibold">Shipment Rate</p>
+            </div>
+        </div>
+
+        <!-- Right Section (Form) -->
+        <!-- Track Form -->
+        <div>
+            <template x-if="isTrack">
+                <div class="p-4 bg-white/40 border border-gray-200 rounded-2xl shadow-sm sm:p-6 md:p-8 ">
+                    <form class="space-y-6" action="#">
+                        <h5 class="text-xl text-center font-medium">Quickly Track your Shipment</h5>
+                        <div>
+                            <label for="tracking_id" class="block mb-2 text-sm font-semibold">Your
+                                Enter your shipment code</label>
+                            <input type="search" name="tracking_id" id="tracking_id"
+                                class="bg-gray-50 border border-gray-300  text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-orange-500 dark:focus:border-orange-500"
+                                placeholder="Tracking ID" required />
+                        </div>
+
+                        <div class="">
+                            <label for="routes" class="block mb-2 text-sm font-semibold">Select
+                                an option</label>
+                            <select id="routes"
+                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-orange-500 dark:focus:border-orange-500">
+                                <option selected class="text-gray-400">Select Shipment Mode</option>
+                                <option value="air">Air Freight</option>
+                                <option value="land">Land Freight</option>
+                                <option value="sea">Sea Freight</option>
+                            </select>
+                        </div>
+
+
+                        <button type="button"
+                            class="w-full text-white bg-orange-700 hover:bg-orange-800 focus:ring-4 focus:outline-none focus:ring-orange-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-orange-600 dark:hover:bg-orange-700 dark:focus:ring-orange-800">Track
+                            Now</button>
+
+                    </form>
+                </div>
+            </template>
+        </div>
+
+        <!-- Track Form -->
+        <div>
+            <template x-if="! isTrack">
+                <div class="p-4 bg-white/40 border border-gray-200 rounded-2xl shadow-sm sm:p-6 md:p-8 ">
+                    <div class="space-y-6">
+                        <h5 class="text-xl text-center font-medium">Approximate
+                            delivery cost</h5>
+
+                        <div class="">
+                            <label for="routes" class="block mb-2 text-sm font-semibold">Pickup</label>
+                            <select id="routes"
+                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-orange-500 dark:focus:border-orange-500">
+                                <option selected class="text-gray-400" value="current_location">Current Location
+                                </option>
+                                <option value="ware_house">Ware House</option>
+
+                            </select>
+                        </div>
+
+                        <div class="">
+                            <label for="routes" class="block mb-2 text-sm font-semibold">Destination</label>
+                            <select id="routes"
+                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-orange-500 dark:focus:border-orange-500">
+                                <option selected class="text-gray-400" value="region">Near Region</option>
+                                <option value="domestic">Domestic</option>
+                                <option value="internation">International</option>
+                            </select>
+                        </div>
+
+                        <div class="flex gap-1">
+                            <c-counterBtn title="Width" />
+                            <c-counterBtn title="Height" />
+                        </div>
+
+                        <div class="flex gap-1">
+                            <c-counterBtn title="Weight" />
+                            <c-fragileBtn />
+                        </div>
+
+                        <div class="flex gap-1 w-fu">
+                            <c-checkBtn title="Express Delivery" />
+                            <c-checkBtn title="Insurance" />
+                        </div>
+
+
+
+                        <c-checkBtn title="Packaging" />
+
+                        <button type="button"
+                            class="w-full text-white bg-orange-700 hover:bg-orange-800 focus:ring-4 focus:outline-none focus:ring-orange-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-orange-600 dark:hover:bg-orange-700 dark:focus:ring-orange-800">Estimate
+                        </button>
+
+                    </div>
+                </div>
+
+            </template>
+        </div>
+
+
+
+    </div>
+</section>

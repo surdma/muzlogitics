@@ -1,0 +1,42 @@
+{% load django_vite %}
+{% load compress %}
+{% load static %}
+
+{% load django_browser_reload %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MuzLogistics</title>
+
+
+
+    <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+    {% compress css %}
+        <link rel="stylesheet" href="{% static 'src/output.css' %}">
+    {% endcompress %}
+
+
+</head>
+<body class="flex flex-col w-full h-screen">
+
+    <c-navbar/>
+
+    <div class="flex-1">
+        {% block content %}
+        {% endblock content %}
+    </div>
+
+   <c-footer />
+    
+    
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+   
+    <script src="{% static 'js/index.js' %}?v={{ timestamp }}"></script>
+    {% django_browser_reload_script %}
+</body>
+</html>
