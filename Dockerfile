@@ -16,9 +16,9 @@ EXPOSE 8000
 # Set environment variables from .env file (handled at runtime)
 ENV SECRET_KEY="django-insecure-wf10n2p5x#8pn7i7=fomsdpu!-820z(vx+27ku0cy(+qv_t1tv"
 ENV PORT=8000
-ENV CSRF_TRUSTED_ORIGINS="https://muzlogitics-production.up.railway.app,https://muzlogitics.onrender.com"
+ENV CSRF_TRUSTED_ORIGINS="https://muzlogitics.up.railway.app,https://muzlogitics.onrender.com"
 ENV DEBUG=False
-ENV ALLOWED_HOSTS="muzlogitics-production.up.railway.app,muzlogitics.onrender.com"
+ENV ALLOWED_HOSTS="muzlogitics.up.railway.app,muzlogitics.onrender.com"
 
 # Run Django migrations and collect static files
 RUN python manage.py makemigrations
