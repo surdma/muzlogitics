@@ -4,7 +4,10 @@ from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from decouple import config
+from dotenv import load_dotenv
 
+
+load_dotenv(override=True) 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
