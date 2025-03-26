@@ -23,4 +23,6 @@ RUN python manage.py migrate
 RUN python manage.py collectstatic --noinput
 
 # Set default command to start the Django server
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["gunicorn", "core.wsgi:application", "--bind", "0.0.0.0:8000"]
+
