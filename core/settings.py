@@ -12,7 +12,7 @@ SECRET_KEY = config('SECRET_KEY')
 
 DEBUG = config('DEBUG', cast=bool, default=True,)
 
-ALLOWED_HOSTS = config('ALLOWED_ORIGINS').split(',')
+ALLOWED_HOSTS = config('ALLOWED_HOSTS').split(',')
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS').split(',')
 CORS_ALLOWED_ORIGINS = config('CSRF_TRUSTED_ORIGINS').split(',')
 
