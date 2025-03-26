@@ -1,25 +1,25 @@
-
 from pathlib import Path
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from decouple import config
 from dotenv import load_dotenv
+from .log_config import CUSTOM_LOGGER
 
-
-load_dotenv(override=True) 
+load_dotenv(override=True)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY')
+SECRET_KEY = config("SECRET_KEY")
 
-DEBUG = config('DEBUG', cast=bool, default=True,)
-print(f'debuggerrrr: {DEBUG}')
-CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS').split(',')
-CORS_ALLOWED_ORIGINS = config('CSRF_TRUSTED_ORIGINS').split(',')
-ALLOWED_HOSTS = config('ALLOWED_HOSTS').split(',')
-
-
+DEBUG = config(
+    "DEBUG",
+    cast=bool,
+    default=True,
+)
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS").split(",")
+CORS_ALLOWED_ORIGINS = config("CSRF_TRUSTED_ORIGINS").split(",")
+ALLOWED_HOSTS = config("ALLOWED_HOSTS").split(",")
 
 
 INSTALLED_APPS = [
@@ -110,7 +110,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 COMPRESS_ROOT = BASE_DIR / "static"
 COMPRESS_ENABLED = True
-
 
 
 UNFOLD = {
@@ -247,3 +246,6 @@ UNFOLD = {
         ],
     },
 }
+
+
+LOGGING = CUSTOM_LOGGER
