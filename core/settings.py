@@ -104,11 +104,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 COMPRESS_ROOT = BASE_DIR / "static"
 COMPRESS_ENABLED = True
 
-DJANGO_VITE = {
-    "default": {
-        "dev_mode": DEBUG,  # Set to False in production
-    }
-}
 
 
 UNFOLD = {
