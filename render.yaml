@@ -2,13 +2,13 @@ services:
   - type: web
     name: muz-app
     runtime: docker
+    envVars:
+      - fromFile: .env  # Loads environment variables from .env (see notes)
     dockerfilePath: ./Dockerfile  # Assumes a Dockerfile exists; see notes below
     region: oregon  # Choose your preferred region (e.g., oregon, frankfurt)
     plan: free      # Options: free, starter, standard, pro, etc.
     numInstances: 1 # Number of instances; adjust for scaling
     branch: main    # Git branch to deploy from; adjust as needed
     rootDir: .      # Root directory of your app; adjust if in a subdirectory
-    envVars:
-      - fromFile: .env  # Loads environment variables from .env (see notes)
     startCommand: "gunicorn core.wsgi:application --bind 0.0.0.0:8000"
     healthCheckPath: /  # Optional: Render uses this to check service health
