@@ -7,13 +7,12 @@ from django.utils.translation import gettext_lazy as _
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv(
-    "SECRET_KEY", "django-insecure-wf10n2p5x#8pn7i7=fomsdpu!-820z(vx+27ku0cy(+qv_t1tv"
-)
+SECRET_KEY = os.getenv('SECRET_KEY')
 
-DEBUG = True
+DEBUG = os.getenv('DEBUG')
 
 ALLOWED_HOSTS = ["*"]
+
 
 INSTALLED_APPS = [
     "unfold",  # before django.contrib.admin
