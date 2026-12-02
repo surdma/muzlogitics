@@ -1,13 +1,250 @@
-{% extends "_base.html" %} 
+{% extends "_base.html" %}
 
+{% block title %}Frequently Asked Questions — On the Go{% endblock %}
+{% block meta_description %}Answers on On the Go shipment tracking, volumetric rate estimates, air/sea/land freight rules, customs clearance, and delivery records.{% endblock %}
 
 {% block content %}
+<script id="otg-db-faqs" type="application/json">{{ db_faqs_json|safe|default:"[]" }}</script>
 
-<div class="flex flex-col">
+<div x-data="{
+       query: '',
+       category: 'ALL',
+       openId: 'faq-1',
+       faqs: [
+         {
+           id: 'faq-1',
+           category: 'Tracking & Fleet',
+           q: 'Where do I find my On the Go tracking number?',
+           a: 'Your tracking number is issued automatically as soon as dispatch logs your shipment. It starts with AIR for air freight, SEA for ocean freight, or LAN for regional land fleet deliveries, and appears on your booking confirmation and manifest.'
+         },
+         {
+           id: 'faq-2',
+           category: 'Tracking & Fleet',
+           q: 'How often do fleet and shipment checkpoints update?',
+           a: 'Checkpoints update at every operational gate: pickup scan, origin hub intake, customs release, line-haul departure, destination sorting, and final doorstep handover. Each entry includes a timestamp, location, and operator remark.'
+         },
+         {
+           id: 'faq-3',
+           category: 'Tracking & Fleet',
+           q: 'Why can a Delivered shipment no longer be edited?',
+           a: 'Once a receiver signs for a consignment and the courier marks it Delivered, On the Go locks the delivery record automatically. This keeps freight charges, package weights, and timestamps tamper-proof for invoicing and audit trails.'
+         },
+         {
+           id: 'faq-4',
+           category: 'Rates & Billing',
+           q: 'How does volumetric weight affect my shipping estimate?',
+           a: 'Carriers bill on whichever is higher: actual scale weight (kg) or volumetric weight calculated from package dimensions (L × W × H ÷ 5000). Our rate calculator automatically checks both so there are no surprises at hub intake.'
+         },
+         {
+           id: 'faq-5',
+           category: 'Rates & Billing',
+           q: 'Which payment methods does On the Go accept?',
+           a: 'Shipments can be settled via Online payment at booking or Cash on pickup/delivery where enabled for regional land routes. Commercial account holders can also request consolidated monthly invoicing.'
+         },
+         {
+           id: 'faq-6',
+           category: 'Rates & Billing',
+           q: 'Are hub drop-offs cheaper than doorstep pickups?',
+           a: 'Yes. Dropping your labeled consignment directly at an On the Go regional hub removes the doorstep pickup dispatch fee while keeping full access to air, sea, and interstate fleet lanes.'
+         },
+         {
+           id: 'faq-7',
+           category: 'Freight & Packaging',
+           q: 'What is included when I select Fragile Care?',
+           a: 'Fragile Care adds shock-absorbing internal bracing, tilt and impact indicator labels, and isolated bay placement away from heavy palletized freight during transit.'
+         },
+         {
+           id: 'faq-8',
+           category: 'Freight & Packaging',
+           q: 'Can I consolidate multiple boxes into one shipment?',
+           a: 'Yes. On the Go records multi-piece shipments under a single tracking number and carrier reference, while tracking individual package counts, piece types, and dimensions on the manifest.'
+         },
+         {
+           id: 'faq-9',
+           category: 'Customs & Claims',
+           q: 'What documents are required for international air or sea freight?',
+           a: 'International commercial shipments require a commercial invoice, packing list, receiver contact details, and accurate HS commodity descriptions. Our customs team reviews documents before departure to prevent port holds.'
+         },
+         {
+           id: 'faq-10',
+           category: 'Customs & Claims',
+           q: 'How do I report a damaged or delayed consignment?',
+           a: 'Contact our dispatch desk within 48 hours of delivery (or immediately for an active transit delay) with your tracking number, carrier reference, and photos of the outer packaging so we can open a formal claim.'
+         }
+       ],
+       init() {
+         try {
+           const raw = document.getElementById('otg-db-faqs')?.textContent || '[]';
+           const dbItems = JSON.parse(raw);
+           if (Array.isArray(dbItems) && dbItems.length > 0) {
+             dbItems.forEach((item, idx) => {
+               this.faqs.unshift({
+                 id: `db-faq-${idx}`,
+                 category: 'Dispatch Updates',
+                 q: item.title,
+                 a: item.description
+               });
+             });
+             this.openId = this.faqs[0].id;
+           }
+         } catch (e) {}
+       },
+       get categories() {
+         const base = ['ALL', 'Tracking & Fleet', 'Rates & Billing', 'Freight & Packaging', 'Customs & Claims'];
+         if (this.faqs.some(f => f.category === 'Dispatch Updates')) {
+           base.splice(1, 0, 'Dispatch Updates');
+         }
+         return base;
+       },
+       get filteredFaqs() {
+         const q = this.query.trim().toLowerCase();
+         return this.faqs.filter(item => {
+           const catMatch = this.category === 'ALL' || item.category === this.category;
+           const textMatch = !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q);
+           return catMatch && textMatch;
+         });
+       },
+       resetFilters() {
+         this.query = '';
+         this.category = 'ALL';
+       }
+     }">
 
-    <p>Faq</p>
+  <!-- Dark Mirror Header -->
+  <section class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#141312] via-[#1C1917] to-[#141312]" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <div class="max-w-3xl space-y-5">
+        <p class="otg-animate-enter text-xs font-mono uppercase tracking-[0.16em] text-[#FB923C] font-semibold">
+          Help Center
+        </p>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Straight answers on</span></span>
+          <span class="otg-text-mask"><span class="otg-text-reveal otg-delay-1 text-stone-300">freight and tracking.</span></span>
+        </h1>
+        <p class="otg-animate-enter otg-delay-2 text-base sm:text-lg text-stone-300 leading-relaxed max-w-2xl">
+          Search by topic or keyword to check tracking ID formats, billing rules, fragile packaging standards, and customs requirements.
+        </p>
+
+        <!-- Search Input inside Header -->
+        <div class="otg-animate-enter otg-delay-3 pt-2 max-w-xl">
+          <label for="faq-search" class="sr-only">Search frequently asked questions</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-stone-400">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
+              </svg>
+            </span>
+            <input id="faq-search"
+                   type="search"
+                   x-model="query"
+                   placeholder="Search tracking, volumetric weight, customs, insurance..."
+                   class="w-full h-12 pl-12 pr-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-stone-400 text-sm sm:text-base focus:bg-stone-900 focus:border-[#EA580C] focus:ring-2 focus:ring-orange-500/30 backdrop-blur-md transition-all" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Content Body -->
+  <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
+    <!-- Category Pills -->
+    <div role="tablist" aria-label="Filter FAQs by category" class="flex flex-wrap gap-2">
+      <template x-for="cat in categories" :key="cat">
+        <button type="button"
+                role="tab"
+                :aria-selected="(category === cat).toString()"
+                @click="category = cat"
+                :class="category === cat
+                  ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                  : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'"
+                class="otg-btn-press min-h-[44px] px-4 rounded-lg border text-sm font-semibold transition-colors">
+          <span x-text="cat === 'ALL' ? 'All Topics' : cat"></span>
+        </button>
+      </template>
+    </div>
+
+    <!-- Results Count -->
+    <div class="flex items-center justify-between text-xs font-mono text-stone-500">
+      <span x-text="`Showing ${filteredFaqs.length} of ${faqs.length} answers`"></span>
+      <button type="button"
+              x-show="query || category !== 'ALL'"
+              @click="resetFilters"
+              class="text-[#EA580C] font-semibold hover:underline">
+        Clear filters
+      </button>
+    </div>
+
+    <!-- Accordion List -->
+    <div x-show="filteredFaqs.length > 0"
+         class="rounded-2xl border border-stone-200 bg-white divide-y divide-stone-200 overflow-hidden shadow-xs">
+      <template x-for="item in filteredFaqs" :key="item.id">
+        <div>
+          <h2>
+            <button type="button"
+                    @click="openId = openId === item.id ? null : item.id"
+                    :aria-expanded="(openId === item.id).toString()"
+                    class="flex w-full items-center justify-between gap-4 px-5 sm:px-6 py-5 text-left hover:bg-stone-50 transition-colors">
+              <div class="space-y-1">
+                <span x-text="item.category" class="inline-block text-[11px] font-mono uppercase tracking-wider text-[#EA580C] font-semibold"></span>
+                <p x-text="item.q" class="font-display text-base sm:text-lg font-bold text-stone-900"></p>
+              </div>
+              <span :class="openId === item.id ? 'rotate-180 text-[#EA580C] bg-orange-50' : 'text-stone-400 bg-stone-100'"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-200 shrink-0">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                </svg>
+              </span>
+            </button>
+          </h2>
+          <div x-show="openId === item.id"
+               x-transition:enter="transition ease-out duration-200"
+               x-transition:enter-start="opacity-0 -translate-y-1"
+               x-transition:enter-end="opacity-100 translate-y-0"
+               class="px-5 sm:px-6 pb-6 text-sm sm:text-base leading-relaxed text-stone-600">
+            <p x-text="item.a"></p>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- Empty State -->
+    <div x-show="filteredFaqs.length === 0"
+         x-cloak
+         class="rounded-2xl border border-stone-200 bg-white p-10 text-center space-y-4">
+      <p class="font-display text-lg font-bold text-stone-900">No matching answers found</p>
+      <p class="text-sm text-stone-600 max-w-md mx-auto">
+        Try a shorter keyword or clear your filters. If you need help with an active shipment, message our dispatch desk directly.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button type="button" @click="resetFilters"
+                class="otg-btn-press h-11 px-5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-sm font-semibold">
+          Reset Search
+        </button>
+        <a href="/contact"
+           class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+          Contact Dispatch
+        </a>
+      </div>
+    </div>
+
+    <!-- Still Have Questions Band -->
+    <div class="otg-mirror-light rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div class="space-y-1">
+        <h2 class="font-display text-xl font-bold text-stone-900">Need help with a specific consignment?</h2>
+        <p class="text-sm text-stone-600">Share your tracking ID or route details with our dispatch desk for a direct answer.</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5 shrink-0">
+        <a href="/shipment" class="otg-btn-press inline-flex items-center justify-center h-11 px-4 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-sm font-semibold">
+          Track Shipment
+        </a>
+        <a href="/contact" class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+          Message Dispatch
+        </a>
+      </div>
+    </div>
+  </section>
 </div>
 
 <c-modal title="Service Detail" />
-
 {% endblock %}

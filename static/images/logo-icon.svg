@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-labelledby="otg-icon-title">
+  <title id="otg-icon-title">On the Go emblem</title>
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="#EA580C" />
+  <path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <path d="M23.5 12.5L29 17.5L23.5 22.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" />
+</svg>

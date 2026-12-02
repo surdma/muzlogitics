@@ -1,0 +1,192 @@
+{% extends "_base.html" %}
+
+{% block title %}Terms of Service — On the Go Logistics{% endblock %}
+{% block meta_description %}Commercial carriage terms, volumetric billing, prohibited cargo rules, customs obligations, and claims procedures for On the Go air, sea, and land freight.{% endblock %}
+
+{% block content %}
+<div>
+  <!-- Dark Mirror Legal Header -->
+  <section class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#141312] via-[#1C1917] to-[#141312]" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-6">
+      <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+        <span class="px-2.5 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">LEGAL · CARRIAGE TERMS</span>
+        <span class="text-stone-400">Version 2.4</span>
+        <span class="text-stone-600">&middot;</span>
+        <span class="text-stone-400">Effective December 2, 2026</span>
+      </div>
+
+      <div class="max-w-3xl space-y-4">
+        <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Terms of Service</span></span>
+        </h1>
+        <p class="otg-animate-enter otg-delay-1 text-base sm:text-lg text-stone-300 leading-relaxed">
+          These terms govern every air, sea, and land freight consignment booked, tendered, or tracked through On the Go Logistics. By tendering cargo or using our dispatch portal, you accept these conditions of carriage.
+        </p>
+      </div>
+
+      <!-- Key Terms Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 max-w-4xl">
+        <div class="otg-glass-dark rounded-xl p-4">
+          <p class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Weight Basis</p>
+          <p class="mt-1 text-sm font-semibold text-white">Billed on the greater of actual scale weight or volumetric weight.</p>
+        </div>
+        <div class="otg-glass-dark rounded-xl p-4">
+          <p class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Damage Notice</p>
+          <p class="mt-1 text-sm font-semibold text-white">Report visible packaging damage within 48 hours of handover.</p>
+        </div>
+        <div class="otg-glass-dark rounded-xl p-4">
+          <p class="text-[11px] font-mono uppercase tracking-wider text-stone-400">Locked POD</p>
+          <p class="mt-1 text-sm font-semibold text-white">Signed Delivered records are final and locked in our ledger.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Two-Column Editorial Terms Body -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+      <!-- Sticky Table of Contents -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+        <nav aria-label="Terms of service sections" class="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-[0.14em] text-stone-500 font-semibold mb-3">Conditions of Carriage</p>
+          <ol class="space-y-1.5 text-sm">
+            <li><a href="#acceptance" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">1. Acceptance &amp; Scope</a></li>
+            <li><a href="#booking-ids" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">2. Bookings &amp; Tracking IDs</a></li>
+            <li><a href="#pricing-weight" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">3. Rates &amp; Volumetric Billing</a></li>
+            <li><a href="#prohibited" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">4. Packaging &amp; Prohibited Cargo</a></li>
+            <li><a href="#customs" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">5. Customs &amp; Declarations</a></li>
+            <li><a href="#delivery-pod" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">6. Transit &amp; Locked Delivery</a></li>
+            <li><a href="#claims" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">7. Liability, Insurance &amp; Claims</a></li>
+            <li><a href="#payment-law" class="block py-1.5 px-2.5 rounded-lg text-stone-700 hover:bg-orange-50 hover:text-[#C2410C] font-medium transition-colors">8. Payment &amp; Governing Law</a></li>
+          </ol>
+        </nav>
+
+        <div class="rounded-2xl border border-stone-200 bg-stone-50 p-5 text-sm space-y-2">
+          <p class="font-display font-bold text-stone-900">Data Protection</p>
+          <p class="text-stone-600">See how we handle shipper, receiver, and checkpoint records.</p>
+          <a href="/privacy" class="inline-flex items-center gap-1.5 font-semibold text-[#EA580C] hover:underline pt-1">
+            Read Privacy Policy &rarr;
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Terms Prose -->
+      <article class="lg:col-span-8 space-y-10 text-stone-700 leading-relaxed">
+
+        <section id="acceptance" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 01</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Acceptance &amp; Commercial Scope</h2>
+          <p>
+            When you tender a parcel, pallet, or container to On the Go Logistics, or submit a booking through our portal, you agree to these Terms of Service on behalf of yourself and anyone with an interest in the consignment. No driver, hub clerk, or third-party agent is authorized to waive these terms unless signed in writing by an officer of On the Go.
+          </p>
+        </section>
+
+        <section id="booking-ids" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 02</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Bookings, Tracking IDs &amp; Carrier References</h2>
+          <p>
+            Every accepted shipment is issued a unique mode-specific tracking number (<code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">AIR...</code>, <code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">SEA...</code>, or <code class="font-mono text-xs bg-stone-100 px-1.5 py-0.5 rounded">LAN...</code>) alongside an internal carrier reference number. The shipper is responsible for ensuring that receiver names, destination addresses, and reachable phone numbers are accurate before dispatch.
+          </p>
+        </section>
+
+        <section id="pricing-weight" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 03</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Rate Estimates &amp; Volumetric Weight Billing</h2>
+          <p>
+            Online quotes generated by our calculator are good-faith estimates based on shipper-entered dimensions and zones. Final freight charges are confirmed at hub intake after calibrated scale weighing and dimensional measurement.
+          </p>
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-4 text-sm space-y-1.5">
+            <p class="font-mono text-xs uppercase tracking-wider text-stone-500 font-semibold">Billable Weight Formula</p>
+            <p class="font-mono text-stone-900 font-semibold">Billable Weight = max(Actual Weight kg, (Length × Width × Height cm) ÷ 5000)</p>
+            <p class="text-stone-600">Optional services (Doorstep Pickup, Fragile Care, Express Priority, Cargo Insurance, and Hub Packaging) are itemized separately on your final freight ledger.</p>
+          </div>
+        </section>
+
+        <section id="prohibited" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-5 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 04</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Packaging Standards &amp; Prohibited Cargo</h2>
+          <p>
+            Shippers must pack goods to withstand normal air, ocean, and road handling. Fragile electronics, glassware, and precision instruments must be declared at booking so Fragile Care handling can be applied.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="rounded-xl border border-red-200 bg-red-50/50 p-4 space-y-2">
+              <p class="font-display font-bold text-red-900">Strictly Prohibited</p>
+              <ul class="space-y-1 text-red-900/90 list-disc pl-4">
+                <li>Explosives, fireworks, and pressurized flammables</li>
+                <li>Illegal narcotics or controlled contraband</li>
+                <li>Cash currency, bearer bonds, or live animals</li>
+                <li>Unlabeled corrosive or biohazardous materials</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
+              <p class="font-display font-bold text-amber-900">Restricted (Pre-Approval Required)</p>
+              <ul class="space-y-1 text-amber-900/90 list-disc pl-4">
+                <li>Lithium-ion batteries exceeding 100Wh</li>
+                <li>Temperature-sensitive pharmaceuticals</li>
+                <li>High-value artwork, bullion, or precision optics</li>
+                <li>Oversized machinery exceeding 1,500 kg per crate</li>
+              </ul>
+            </div>
+          </div>
+          <p class="text-sm text-stone-600">
+            On the Go reserves the right to inspect any consignment for aviation or maritime safety compliance and to refuse or quarantine undeclared hazardous items at the shipper&rsquo;s expense.
+          </p>
+        </section>
+
+        <section id="customs" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 05</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Customs Clearance &amp; Consignor Declarations</h2>
+          <p>
+            For cross-border air and sea shipments, the shipper appoints On the Go (and our licensed customs partners) as agent solely for customs entry and clearance. The shipper is solely responsible for the accuracy of commercial invoices, commodity values, and origin declarations. Any duties, import taxes, port demurrage, or fines arising from under-declared or inaccurate paperwork remain payable by the shipper or named receiver before release.
+          </p>
+        </section>
+
+        <section id="delivery-pod" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 06</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Transit Windows, Rerouting &amp; Locked Delivery Records</h2>
+          <p>
+            Published transit times are operational targets and not guaranteed arrival deadlines unless covered by a written commercial SLA. On the Go is not liable for delays caused by severe weather, customs inspections, port congestion, airline cancellations, or force majeure events.
+          </p>
+          <p>
+            Upon physical delivery and receiver sign-off, our courier updates the consignment to <strong class="text-stone-900">Delivered</strong> and the record locks automatically. If delivery fails after two attempts due to an unreachable receiver or incorrect address, the consignment is held at the nearest regional hub for 7 calendar days before return-to-sender or storage fees apply.
+          </p>
+        </section>
+
+        <section id="claims" class="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Section 07</p>
+          <h2 class="font-display text-2xl font-bold text-stone-900">Liability Limits, Cargo Insurance &amp; Claims</h2>
+          <p>
+            Unless optional Cargo Insurance with a declared commercial value is purchased before dispatch, On the Go&rsquo;s maximum liability for loss or physical damage is limited to the lesser of the actual documented replacement value or USD $100 per consignment (or applicable Montreal / Hague-Visby statutory convention limits for international air and sea carriage).
+          </p>
+          <ul class="space-y-2 list-disc pl-5 text-sm sm:text-base">
+            <li><strong class="text-stone-900">Visible damage or shortage:</strong> Must be noted at delivery and reported to dispatch within 48 hours with photographs of outer and inner packaging.</li>
+            <li><strong class="text-stone-900">Formal written claim:</strong> Must be filed within 14 calendar days of delivery (or 21 days from expected delivery for non-delivery) with commercial invoice proof.</li>
+            <li><strong class="text-stone-900">Exclusions:</strong> On the Go is not liable for indirect or consequential losses such as lost business profits, nor for damage resulting from inadequate shipper packaging.</li>
+          </ul>
+        </section>
+
+        <section id="payment-law" class="scroll-mt-28 otg-mirror-panel rounded-2xl p-6 sm:p-8 text-white space-y-4">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#FB923C] font-semibold">Section 08</p>
+          <h2 class="font-display text-2xl font-bold text-white">Payment Terms &amp; Governing Law</h2>
+          <p class="text-sm sm:text-base text-stone-300">
+            Freight charges are due upon booking via Online payment or via authorized Cash collection on eligible regional routes. Commercial credit accounts follow net-15 settlement terms. Unpaid balances may result in a carrier lien over held consignments until settled. Questions regarding these terms or commercial master agreements can be directed to our operations team.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <a href="/contact" class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+              Contact Legal &amp; Dispatch
+            </a>
+            <a href="/shipment" class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold">
+              Track a Shipment
+            </a>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </section>
+</div>
+
+<c-modal title="Service Detail" />
+{% endblock %}

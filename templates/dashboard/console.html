@@ -1,0 +1,933 @@
+{% load compress %}
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ site_config.brand_name|default:"On the Go" }} — Enterprise Command Console</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo-icon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  {% compress css %}
+    <link rel="stylesheet" href="{% static 'src/output.css' %}">
+  {% endcompress %}
+  {% if mapbox_token %}
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+  {% else %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  {% endif %}
+  <script defer src="{% static 'js/otg-map.js' %}?v={{ timestamp }}"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    @media print {
+      body * { visibility: hidden; }
+      #otg-printable-receipt, #otg-printable-receipt * { visibility: visible; }
+      #otg-printable-receipt { position: fixed; inset: 0; width: 100%; background: #ffffff; padding: 24px; box-shadow: none !important; border: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-[#F5F5F4] text-[#1C1917] antialiased selection:bg-orange-100 selection:text-orange-900">
+
+  <script id="otg-console-data" type="application/json">{{ console_data_json|safe }}</script>
+  <script id="otg-mapbox-env" type="application/json">{"token": "{{ mapbox_token|escapejs }}", "style": "{{ mapbox_style|escapejs }}"}</script>
+
+  <div x-data="otgAdminConsole"
+       @keydown.escape.window="
+         sidebarOpen = false;
+         showShipmentModal = false;
+         showCheckpointModal = false;
+         showReceiptModal = false;
+         showPaymentModal = false;
+         showExpenseModal = false;
+         showVehicleModal = false;
+         showDriverModal = false;
+         showAccountModal = false;
+         showFaqModal = false;
+         confirmDialog.open = false;
+       "
+       class="min-h-dvh flex">
+
+    <!-- Mobile Sidebar Scrim -->
+    <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-stone-950/60 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Persistent Warm-Obsidian Enterprise Sidebar -->
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+           class="fixed lg:sticky top-0 left-0 z-50 h-dvh w-64 shrink-0 bg-[#141312] text-stone-300 border-r border-stone-800 flex flex-col justify-between transition-transform duration-200 ease-out">
+
+      <div class="p-4 space-y-5 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 px-2 pt-1">
+          <a href="/dashboard/" class="flex items-center gap-2.5">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#EA580C]">
+              <svg class="h-5 w-5" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M23.5 12.5L29 17.5L23.5 22.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" />
+              </svg>
+            </span>
+            <div class="leading-none">
+              <span class="block font-display text-base font-extrabold text-white" x-text="siteConfig.brand_name || 'On the Go'"></span>
+              <span class="block text-[10px] font-mono uppercase tracking-[0.14em] text-stone-400 mt-0.5">Enterprise Ops</span>
+            </div>
+          </a>
+          <button type="button" @click="sidebarOpen = false" aria-label="Close sidebar" class="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg text-stone-400 hover:text-white hover:bg-stone-800">
+            &times;
+          </button>
+        </div>
+
+        <nav aria-label="Operations navigation" class="space-y-1">
+          <p class="px-3 pb-1 text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500">Command</p>
+
+          <button type="button" @click="activeTab = 'overview'"
+                  :class="activeTab === 'overview' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center gap-3 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6Zm9.75 0a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25Zm9.75 0a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" /></svg>
+            <span>Overview</span>
+          </button>
+
+          <button type="button" @click="activeTab = 'shipments'"
+                  :class="activeTab === 'shipments' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center justify-between gap-2 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5 12 2.25 3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+              <span>Shipments</span>
+            </span>
+            <span x-text="shipments.length" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-white/10 tabular-nums"></span>
+          </button>
+
+          <button type="button" @click="activeTab = 'fleet'"
+                  :class="activeTab === 'fleet' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center justify-between gap-2 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
+              <span>Fleet &amp; Drivers</span>
+            </span>
+            <span x-text="vehicles.length" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-white/10 tabular-nums"></span>
+          </button>
+
+          <button type="button" @click="activeTab = 'finance'"
+                  :class="activeTab === 'finance' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center gap-3 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" /></svg>
+            <span>Finance &amp; P&amp;L</span>
+          </button>
+
+          <button type="button" @click="activeTab = 'chat'"
+                  :class="activeTab === 'chat' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center justify-between gap-2 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" /></svg>
+              <span>Dispatch Chat</span>
+            </span>
+            <span x-text="messages.length" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-white/10 tabular-nums"></span>
+          </button>
+
+          <button type="button" @click="activeTab = 'accounts'"
+                  :class="activeTab === 'accounts' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center gap-3 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Z" /></svg>
+            <span>Accounts</span>
+          </button>
+
+          <p class="px-3 pt-4 pb-1 text-[10px] font-mono uppercase tracking-[0.16em] text-stone-500">Configuration</p>
+
+          <button type="button" @click="activeTab = 'cms'"
+                  :class="activeTab === 'cms' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center gap-3 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" /></svg>
+            <span>Storefront &amp; CMS</span>
+          </button>
+
+          <button type="button" @click="activeTab = 'audit'"
+                  :class="activeTab === 'audit' ? 'bg-[#EA580C] text-white font-semibold' : 'text-stone-300 hover:bg-stone-800/80 hover:text-white'"
+                  class="w-full flex items-center gap-3 min-h-[42px] px-3 rounded-lg text-sm transition-colors text-left">
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" /></svg>
+            <span>Security &amp; Audit</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Live Storefront + Secure Sign Out -->
+      <div class="p-4 border-t border-stone-800 space-y-2 text-xs">
+        <a href="/" target="_blank" class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-200 transition-colors">
+          <span>View Consumer Site</span>
+          <span class="font-mono text-[#FB923C]">&nearr;</span>
+        </a>
+        <form method="post" action="{% url 'dashboard_logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-stone-400 hover:text-red-300 hover:bg-red-950/40 transition-colors">
+            <span>Sign Out (<span x-text="operatorName"></span>)</span>
+            <span class="font-mono">&rarr;</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Sticky Top Command Header -->
+      <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-stone-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" @click="sidebarOpen = true" aria-label="Open menu"
+                  class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-100 shrink-0">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="relative max-w-md w-full hidden sm:block">
+            <label for="admin-global-search" class="sr-only">Search shipments, invoices, or accounts</label>
+            <input id="admin-global-search" type="search" x-model="globalSearch" placeholder="Search tracking ID, invoice, shipper, destination..."
+                   class="w-full h-10 px-3.5 rounded-lg bg-stone-100 border border-stone-200 text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" @click="showExpenseModal = true" class="hidden md:inline-flex items-center h-10 px-3 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">
+            + Log Expense
+          </button>
+          <button type="button" @click="openNewShipmentModal()" class="otg-btn-press inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold shadow-xs">
+            <span>+ New Shipment</span>
+          </button>
+          <div class="hidden md:flex items-center gap-2 pl-2 border-l border-stone-200">
+            <span class="h-8 w-8 rounded-full bg-stone-900 text-white font-mono text-xs font-semibold inline-flex items-center justify-center" x-text="operatorName.slice(0,2).toUpperCase()"></span>
+            <div class="leading-tight">
+              <p class="text-xs font-semibold text-stone-900" x-text="operatorName"></p>
+              <p class="text-[10px] font-mono text-stone-500" x-text="operatorRole"></p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- ===============================================================
+             TAB 1: OVERVIEW (P&L KPIs + CHARTS + RECENT SHIPMENTS)
+             =============================================================== -->
+        <section x-show="activeTab === 'overview'" class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Executive Operations</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Fleet, Revenue &amp; Dispatch Overview</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="/dashboard/export/shipments.csv" class="otg-btn-press inline-flex items-center h-10 px-3.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">Export Shipments CSV</a>
+              <a href="/dashboard/export/finance.csv" class="otg-btn-press inline-flex items-center h-10 px-3.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">Export Finance CSV</a>
+            </div>
+          </div>
+
+          <!-- 4 Enterprise KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <article class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-stone-500">Collected Cash (Paid)</p>
+              <p class="font-mono text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums" x-text="formatMoney(kpis.collectedCash)"></p>
+              <p class="text-xs text-stone-500" x-text="`Billed: ${formatMoney(kpis.billedRevenue)} · AR: ${formatMoney(kpis.outstandingAr)}`"></p>
+            </article>
+
+            <article class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-stone-500">Net Operating Margin</p>
+              <p class="font-mono text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums" x-text="formatMoney(kpis.netMargin)"></p>
+              <p class="text-xs text-stone-500" x-text="`OpEx: ${formatMoney(kpis.totalExpenses)} (${kpis.marginPct}% margin)`"></p>
+            </article>
+
+            <article class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-stone-500">Active Consignments</p>
+              <p class="font-mono text-2xl sm:text-3xl font-bold text-[#EA580C] tabular-nums" x-text="kpis.enroute + kpis.pending"></p>
+              <p class="text-xs text-stone-500" x-text="`${kpis.enroute} enroute · ${kpis.delivered} delivered & locked`"></p>
+            </article>
+
+            <article class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-1.5">
+              <p class="text-xs font-mono uppercase tracking-wider text-stone-500">Fleet Readiness</p>
+              <p class="font-mono text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums" x-text="`${kpis.activeVehicles} / ${vehicles.length}`"></p>
+              <p class="text-xs text-stone-500" x-text="`${drivers.length} drivers · ${kpis.totalWeight.toFixed(1)} kg dispatched`"></p>
+            </article>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 rounded-2xl bg-white border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-display text-lg font-bold text-stone-900">Revenue vs. Operating Expenses by Mode</h2>
+                  <p class="text-xs text-stone-500">Live comparison across Air, Sea, and Land corridors</p>
+                </div>
+              </div>
+              <div class="h-64 sm:h-72 relative"><canvas id="otg-pnl-chart"></canvas></div>
+            </div>
+
+            <div class="lg:col-span-4 rounded-2xl bg-white border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
+              <div>
+                <h2 class="font-display text-lg font-bold text-stone-900">Delivery SLA Mix</h2>
+                <p class="text-xs text-stone-500">Completed vs. active transit pipeline</p>
+              </div>
+              <div class="h-64 sm:h-72 relative"><canvas id="otg-mode-chart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Recent Shipments -->
+          <div class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+              <h2 class="font-display text-lg font-bold text-stone-900">Recent Consignments</h2>
+              <button type="button" @click="activeTab = 'shipments'" class="text-xs font-semibold text-[#EA580C] hover:underline">Manage All &rarr;</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[740px]">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                    <th class="py-3 px-5">Tracking ID</th>
+                    <th class="py-3 px-4">Corridor</th>
+                    <th class="py-3 px-4">Mode</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Invoice</th>
+                    <th class="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="s in shipments.slice(0, 6)" :key="s.id">
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-3.5 px-5 font-mono font-semibold text-stone-900" x-text="s.tracking_number"></td>
+                      <td class="py-3.5 px-4 text-stone-700" x-text="`${s.origin} → ${s.destination}`"></td>
+                      <td class="py-3.5 px-4"><span class="font-mono text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="s.shipment_mode"></span></td>
+                      <td class="py-3.5 px-4"><span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span></td>
+                      <td class="py-3.5 px-4 font-mono text-xs text-stone-600" x-text="s.invoice_status || '—'"></td>
+                      <td class="py-3.5 px-5 text-right space-x-2 whitespace-nowrap">
+                        <button type="button" @click="openReceipt(s)" class="text-xs font-semibold text-stone-700 hover:text-[#EA580C]">Receipt</button>
+                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="openCheckpointModal(s)" class="text-xs font-semibold text-[#EA580C] hover:underline">Checkpoint</button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 2: SHIPMENT MANAGEMENT
+             =============================================================== -->
+        <section x-show="activeTab === 'shipments'" x-cloak class="space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Dispatch Ledger</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Shipment Management</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select x-model="shipmentStatusFilter" class="h-10 px-3 rounded-lg bg-white border border-stone-300 text-xs font-semibold">
+                <option value="ALL">All Statuses</option>
+                <option value="PENDING">Pending</option>
+                <option value="ENROUTE">Enroute</option>
+                <option value="DELIVERED">Delivered (Locked)</option>
+              </select>
+              <select x-model="shipmentModeFilter" class="h-10 px-3 rounded-lg bg-white border border-stone-300 text-xs font-semibold">
+                <option value="ALL">All Modes</option>
+                <option value="AIR">Air</option>
+                <option value="SEA">Sea</option>
+                <option value="LAND">Land</option>
+              </select>
+              <button type="button" @click="openNewShipmentModal()" class="otg-btn-press h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">+ New Shipment</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[920px]">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                    <th class="py-3.5 px-5">Tracking / Ref</th>
+                    <th class="py-3.5 px-4">Shipper &rarr; Receiver</th>
+                    <th class="py-3.5 px-4">Route &amp; Cargo</th>
+                    <th class="py-3.5 px-4">Mode / Weight</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Freight</th>
+                    <th class="py-3.5 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="s in filteredShipments" :key="s.id">
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-3.5 px-5">
+                        <p class="font-mono font-semibold text-stone-900" x-text="s.tracking_number"></p>
+                        <p class="font-mono text-[11px] text-stone-400" x-text="s.invoice_number || s.carrier_reference_no"></p>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <p class="font-medium text-stone-900" x-text="s.shipper_name"></p>
+                        <p class="text-xs text-stone-500" x-text="`→ ${s.receiver_name}`"></p>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <p class="font-medium text-stone-800" x-text="`${s.origin} → ${s.destination}`"></p>
+                        <p class="text-xs text-stone-500" x-text="s.product"></p>
+                      </td>
+                      <td class="py-3.5 px-4 font-mono text-xs text-stone-700 tabular-nums" x-text="`${s.shipment_mode} · ${s.weight} kg`"></td>
+                      <td class="py-3.5 px-4"><span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span></td>
+                      <td class="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 tabular-nums" x-text="formatMoney(s.total_freight)"></td>
+                      <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
+                        <button type="button" @click="openReceipt(s)" class="text-xs font-semibold text-stone-700 hover:text-stone-950">Invoice</button>
+                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="openCheckpointModal(s)" class="text-xs font-semibold text-[#EA580C] hover:underline">Checkpoint</button>
+                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="askDeleteShipment(s)" class="text-xs font-semibold text-red-700 hover:underline">Delete</button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 3: FLEET & DRIVERS MANAGEMENT (LIVE DB MODELS)
+             =============================================================== -->
+        <section x-show="activeTab === 'fleet'" x-cloak class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Assets &amp; Crew</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Fleet Vehicles, Drivers &amp; Checkpoints</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" @click="showVehicleModal = true" class="otg-btn-press h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">+ Add Fleet Unit</button>
+              <button type="button" @click="showDriverModal = true" class="otg-btn-press h-10 px-4 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">+ Register Driver</button>
+            </div>
+          </div>
+
+          <!-- Live Fleet Command Map (Mapbox GL JS / Dark Fallback) -->
+          <div class="rounded-2xl border border-stone-200 bg-[#141312] overflow-hidden shadow-xs">
+            <div class="px-5 py-3 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
+                <span class="font-mono font-semibold text-white">Live Fleet Command Map</span>
+                <span class="text-stone-500">&middot;</span>
+                <span class="font-mono text-stone-400" x-text="mapboxEnv.token ? 'Mapbox GL JS Active' : 'Dark Tile Fallback (paste pk.ey token in CMS for Mapbox GL JS)'"></span>
+              </div>
+              <div class="inline-flex rounded-lg bg-stone-900 border border-stone-700 p-0.5 font-mono text-[11px]">
+                <button type="button" @click="switchFleetMapStyle('dark')" :class="fleetMapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Dark</button>
+                <button type="button" @click="switchFleetMapStyle('streets')" :class="fleetMapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Streets</button>
+                <button type="button" @click="switchFleetMapStyle('satellite')" :class="fleetMapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Satellite</button>
+              </div>
+            </div>
+            <div id="otg-fleet-command-map" class="w-full h-[340px] sm:h-[380px]" aria-label="Live fleet vehicle positions map"></div>
+          </div>
+
+          <div class="flex gap-2 border-b border-stone-200 pb-3">
+            <button type="button" @click="fleetSubTab = 'vehicles'" :class="fleetSubTab === 'vehicles' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Fleet Units (${vehicles.length})`"></button>
+            <button type="button" @click="fleetSubTab = 'drivers'" :class="fleetSubTab === 'drivers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Drivers (${drivers.length})`"></button>
+            <button type="button" @click="fleetSubTab = 'checkpoints'" :class="fleetSubTab === 'checkpoints' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Active Transit (${activeTransitShipments.length})`"></button>
+          </div>
+
+          <!-- Vehicles Grid -->
+          <div x-show="fleetSubTab === 'vehicles'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <template x-for="v in vehicles" :key="v.id">
+              <article class="rounded-2xl bg-white border border-stone-200 p-5 space-y-4 shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-sm font-bold text-stone-900" x-text="v.unit_code"></span>
+                      <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="v.mode"></span>
+                    </div>
+                    <p class="text-xs text-stone-600 mt-0.5" x-text="`${v.vehicle_type} ${v.registration_no ? '· ' + v.registration_no : ''}`"></p>
+                  </div>
+                  <span :class="statusBadgeClass(v.status)" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" x-text="v.status"></span>
+                </div>
+
+                <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-xs space-y-1">
+                  <p class="font-semibold text-stone-900" x-text="v.assigned_corridor"></p>
+                  <p class="text-stone-500" x-text="`Last gate: ${v.last_checkpoint}`"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <div class="flex justify-between font-mono text-stone-500 mb-1"><span>Payload</span><span x-text="`${v.utilization_pct}%`"></span></div>
+                    <div class="h-1.5 rounded-full bg-stone-200"><div class="h-full rounded-full bg-[#EA580C]" :style="`width: ${v.utilization_pct}%`"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-mono text-stone-500 mb-1"><span>Fuel / Energy</span><span x-text="`${v.fuel_level_pct}%`"></span></div>
+                    <div class="h-1.5 rounded-full bg-stone-200"><div class="h-full rounded-full bg-stone-800" :style="`width: ${v.fuel_level_pct}%`"></div></div>
+                  </div>
+                </div>
+
+                <div class="flex gap-2 pt-1 border-t border-stone-100">
+                  <button type="button" @click="focusVehicleOnMap(v)" class="h-8 px-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">Locate</button>
+                  <button type="button" @click="cycleVehicleStatus(v, 'DISPATCHED')" class="flex-1 h-8 rounded-lg bg-orange-50 hover:bg-[#EA580C] text-[#C2410C] hover:text-white text-xs font-semibold transition-colors">Dispatch</button>
+                  <button type="button" @click="cycleVehicleStatus(v, 'ACTIVE')" class="flex-1 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold">Active</button>
+                  <button type="button" @click="cycleVehicleStatus(v, 'MAINTENANCE')" class="flex-1 h-8 rounded-lg bg-red-50 hover:bg-red-700 text-red-700 hover:text-white text-xs font-semibold transition-colors">Service</button>
+                </div>
+              </article>
+            </template>
+          </div>
+
+          <!-- Drivers Table -->
+          <div x-show="fleetSubTab === 'drivers'" x-cloak class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[640px]">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                    <th class="py-3.5 px-5">Driver</th>
+                    <th class="py-3.5 px-4">License ID</th>
+                    <th class="py-3.5 px-4">Assigned Unit</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-5 text-right">Completed Runs</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="d in drivers" :key="d.id">
+                    <tr>
+                      <td class="py-3.5 px-5"><p class="font-semibold text-stone-900" x-text="d.full_name"></p><p class="font-mono text-xs text-stone-500" x-text="d.phone"></p></td>
+                      <td class="py-3.5 px-4 font-mono text-xs text-stone-700" x-text="d.license_number"></td>
+                      <td class="py-3.5 px-4 font-mono text-xs font-semibold text-stone-900" x-text="d.vehicle_code"></td>
+                      <td class="py-3.5 px-4"><span :class="statusBadgeClass(d.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="d.status"></span></td>
+                      <td class="py-3.5 px-5 text-right font-mono font-semibold tabular-nums" x-text="d.completed_runs"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Active Transit Checkpoints -->
+          <div x-show="fleetSubTab === 'checkpoints'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <template x-for="s in activeTransitShipments" :key="s.id">
+              <div class="rounded-2xl border border-stone-200 bg-white p-5 space-y-3 shadow-xs">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="font-mono text-sm font-bold text-stone-900" x-text="s.tracking_number"></p>
+                    <p class="text-xs text-stone-600" x-text="`${s.origin} → ${s.destination}`"></p>
+                  </div>
+                  <span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span>
+                </div>
+                <p class="text-xs text-stone-500" x-text="s.history[0] ? `Last scan: ${s.history[0].location} (${s.history[0].timestamp})` : 'Awaiting scan.'"></p>
+                <div class="flex gap-2">
+                  <button type="button" @click="openCheckpointModal(s)" class="flex-1 h-9 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Log Checkpoint</button>
+                  <a :href="`/shipment?tracking=${s.tracking_number}`" target="_blank" class="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-700">Track &nearr;</a>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 4: ENTERPRISE FINANCE, INVOICING & P&L SUITE
+             =============================================================== -->
+        <section x-show="activeTab === 'finance'" x-cloak class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Accounting &amp; Cashflow</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Finance, Invoices &amp; Operating Expenses</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" @click="showExpenseModal = true" class="otg-btn-press h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">+ Log Expense</button>
+              <a href="/dashboard/export/finance.csv" class="otg-btn-press inline-flex items-center h-10 px-4 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold">Export Invoices CSV</a>
+            </div>
+          </div>
+
+          <!-- P&L Financial Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
+              <p class="text-xs font-mono uppercase text-stone-500">Total Billed (Invoices)</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-stone-900 tabular-nums" x-text="formatMoney(kpis.billedRevenue)"></p>
+            </div>
+            <div class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
+              <p class="text-xs font-mono uppercase text-stone-500">Collected Cash</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums" x-text="formatMoney(kpis.collectedCash)"></p>
+            </div>
+            <div class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
+              <p class="text-xs font-mono uppercase text-stone-500">Outstanding Receivables (AR)</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums" x-text="formatMoney(kpis.outstandingAr)"></p>
+            </div>
+            <div class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
+              <p class="text-xs font-mono uppercase text-stone-500">Operating Expenses (OpEx)</p>
+              <p class="mt-1 font-mono text-2xl font-bold text-red-700 tabular-nums" x-text="formatMoney(kpis.totalExpenses)"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
+            <div class="flex gap-2">
+              <button type="button" @click="financeSubTab = 'invoices'" :class="financeSubTab === 'invoices' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Invoices & AR (${invoices.length})`"></button>
+              <button type="button" @click="financeSubTab = 'expenses'" :class="financeSubTab === 'expenses' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Operating Expenses (${expenses.length})`"></button>
+            </div>
+            <select x-show="financeSubTab === 'invoices'" x-model="invoiceStatusFilter" class="h-9 px-3 rounded-lg bg-white border border-stone-300 text-xs font-semibold">
+              <option value="ALL">All Invoice Statuses</option>
+              <option value="UNPAID">Unpaid</option>
+              <option value="PARTIAL">Partially Paid</option>
+              <option value="PAID">Paid</option>
+            </select>
+          </div>
+
+          <!-- Invoices Table -->
+          <div x-show="financeSubTab === 'invoices'" class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[860px]">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                    <th class="py-3.5 px-5">Invoice #</th>
+                    <th class="py-3.5 px-4">Shipper / Tracking</th>
+                    <th class="py-3.5 px-4">Due Date</th>
+                    <th class="py-3.5 px-4 text-right">Total</th>
+                    <th class="py-3.5 px-4 text-right">Balance Due</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="inv in filteredInvoices" :key="inv.id">
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-3.5 px-5 font-mono font-semibold text-stone-900" x-text="inv.invoice_number"></td>
+                      <td class="py-3.5 px-4"><p class="font-medium text-stone-900" x-text="inv.shipper_name"></p><p class="font-mono text-xs text-stone-400" x-text="inv.tracking_number"></p></td>
+                      <td class="py-3.5 px-4 font-mono text-xs text-stone-600" x-text="inv.due_date"></td>
+                      <td class="py-3.5 px-4 text-right font-mono font-semibold tabular-nums" x-text="formatMoney(inv.total_amount)"></td>
+                      <td class="py-3.5 px-4 text-right font-mono font-semibold tabular-nums" :class="inv.balance_due > 0 ? 'text-amber-700' : 'text-emerald-700'" x-text="formatMoney(inv.balance_due)"></td>
+                      <td class="py-3.5 px-4"><span :class="statusBadgeClass(inv.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="inv.status"></span></td>
+                      <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
+                        <button type="button" x-show="inv.balance_due > 0" @click="openPaymentModal(inv)" class="text-xs font-semibold text-[#EA580C] hover:underline">Record Payment</button>
+                        <button type="button" @click="openReceiptByInvoice(inv)" class="text-xs font-semibold text-stone-700 hover:text-stone-950">Tax Receipt</button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Expenses Table + Chart -->
+          <div x-show="financeSubTab === 'expenses'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm min-w-[540px]">
+                  <thead>
+                    <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                      <th class="py-3 px-4">Category / Vendor</th>
+                      <th class="py-3 px-4">Unit</th>
+                      <th class="py-3 px-4">Date</th>
+                      <th class="py-3 px-4 text-right">Amount</th>
+                      <th class="py-3 px-4 text-right"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stone-200">
+                    <template x-for="exp in expenses" :key="exp.id">
+                      <tr>
+                        <td class="py-3 px-4"><p class="font-semibold text-stone-900" x-text="exp.vendor"></p><p class="text-xs text-stone-500" x-text="exp.category_label"></p></td>
+                        <td class="py-3 px-4 font-mono text-xs text-stone-600" x-text="exp.vehicle_code"></td>
+                        <td class="py-3 px-4 font-mono text-xs text-stone-500" x-text="exp.incurred_on"></td>
+                        <td class="py-3 px-4 text-right font-mono font-bold text-red-700 tabular-nums" x-text="formatMoney(exp.amount)"></td>
+                        <td class="py-3 px-4 text-right"><button type="button" @click="askDeleteExpense(exp)" class="text-xs text-stone-400 hover:text-red-700">Delete</button></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="lg:col-span-5 rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-3">
+              <h3 class="font-display text-base font-bold text-stone-900">Operating Spend by Category</h3>
+              <div class="h-60 relative"><canvas id="otg-expense-chart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 5: DISPATCH OPERATIONS CHAT (PERSISTENT CHANNELS)
+             =============================================================== -->
+        <section x-show="activeTab === 'chat'" x-cloak class="space-y-4">
+          <div>
+            <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Live Comms</p>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Dispatch Operations Chat</h1>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[540px]">
+            <!-- Channels Rail -->
+            <div class="lg:col-span-3 rounded-2xl bg-white border border-stone-200 p-4 space-y-2 shadow-xs">
+              <p class="px-2 text-[11px] font-mono uppercase tracking-wider text-stone-400 font-semibold">Channels</p>
+              <template x-for="ch in [
+                { id: 'general', label: '# general-dispatch', desc: 'Daily hub coordination' },
+                { id: 'customs', label: '# customs-clearance', desc: 'Port & airway holds' },
+                { id: 'fleet-alerts', label: '# fleet-alerts', desc: 'Breakdowns & reroutes' },
+                { id: 'finance', label: '# finance-desk', desc: 'Invoice & cash release' }
+              ]" :key="ch.id">
+                <button type="button" @click="chatChannel = ch.id"
+                        :class="chatChannel === ch.id ? 'bg-orange-50 border-orange-200 text-[#C2410C]' : 'bg-white border-transparent text-stone-700 hover:bg-stone-50'"
+                        class="w-full text-left p-3 rounded-xl border transition-colors">
+                  <p class="font-mono text-xs font-bold" x-text="ch.label"></p>
+                  <p class="text-[11px] text-stone-500 mt-0.5" x-text="ch.desc"></p>
+                </button>
+              </template>
+            </div>
+
+            <!-- Thread Feed + Composer -->
+            <div class="lg:col-span-9 rounded-2xl bg-white border border-stone-200 shadow-xs flex flex-col overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                <span class="font-mono text-sm font-bold text-stone-900" x-text="`# ${chatChannel}`"></span>
+                <span class="text-xs text-stone-500" x-text="`${channelMessages.length} messages logged`"></span>
+              </div>
+
+              <div class="flex-1 p-5 space-y-4 overflow-y-auto max-h-[400px]">
+                <template x-if="channelMessages.length === 0">
+                  <p class="text-sm text-stone-500 text-center py-12">No dispatches in this channel yet. Post an update below.</p>
+                </template>
+                <template x-for="msg in channelMessages" :key="msg.id">
+                  <div :class="msg.priority === 'URGENT' ? 'border-red-200 bg-red-50/40' : 'border-stone-200 bg-stone-50/60'"
+                       class="rounded-xl border p-4 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="font-semibold text-sm text-stone-900" x-text="msg.sender_name"></span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-stone-200/80 text-stone-700" x-text="msg.sender_role"></span>
+                        <span x-show="msg.priority === 'URGENT'" class="text-[10px] font-mono px-2 py-0.5 rounded bg-red-700 text-white font-semibold">URGENT</span>
+                        <span x-show="msg.shipment_ref" class="text-[11px] font-mono px-2 py-0.5 rounded bg-orange-100 text-[#C2410C] font-semibold" x-text="msg.shipment_ref"></span>
+                      </div>
+                      <time class="font-mono text-[11px] text-stone-400" x-text="msg.timestamp"></time>
+                    </div>
+                    <p class="text-sm text-stone-700 leading-relaxed" x-text="msg.body"></p>
+                  </div>
+                </template>
+              </div>
+
+              <form @submit.prevent="sendChatMessage()" class="p-4 border-t border-stone-200 bg-stone-50/70 space-y-2.5">
+                <div class="flex flex-wrap gap-2">
+                  <input type="text" x-model="chatForm.shipment_ref" placeholder="Tag Tracking ID (optional)" class="h-9 px-3 rounded-lg border border-stone-300 bg-white font-mono text-xs w-48" />
+                  <select x-model="chatForm.priority" class="h-9 px-3 rounded-lg border border-stone-300 bg-white text-xs font-semibold">
+                    <option value="NORMAL">Normal Priority</option>
+                    <option value="URGENT">Urgent Dispatch Alert</option>
+                  </select>
+                </div>
+                <div class="flex gap-2">
+                  <input type="text" x-model="chatForm.body" required placeholder="Post checkpoint note, customs hold alert, or fleet instruction..."
+                         class="flex-1 h-11 px-4 rounded-lg border border-stone-300 bg-white text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200" />
+                  <button type="submit" :disabled="saving" class="otg-btn-press h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">Send</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 6: ACCOUNTS (SHIPPERS, RECEIVERS, STAFF)
+             =============================================================== -->
+        <section x-show="activeTab === 'accounts'" x-cloak class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Directory</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Account Management</h1>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" @click="openAccountModal('shipper')" class="h-10 px-4 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">+ Add Shipper</button>
+              <button type="button" @click="openAccountModal('receiver')" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-xs font-semibold">+ Add Receiver</button>
+            </div>
+          </div>
+
+          <!-- Live Fleet Command Map (Mapbox GL JS / Dark Fallback) -->
+          <div class="rounded-2xl border border-stone-200 bg-[#141312] overflow-hidden shadow-xs">
+            <div class="px-5 py-3 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
+                <span class="font-mono font-semibold text-white">Live Fleet Command Map</span>
+                <span class="text-stone-500">&middot;</span>
+                <span class="font-mono text-stone-400" x-text="mapboxEnv.token ? 'Mapbox GL JS Active' : 'Dark Tile Fallback (paste pk.ey token in CMS for Mapbox GL JS)'"></span>
+              </div>
+              <div class="inline-flex rounded-lg bg-stone-900 border border-stone-700 p-0.5 font-mono text-[11px]">
+                <button type="button" @click="switchFleetMapStyle('dark')" :class="fleetMapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Dark</button>
+                <button type="button" @click="switchFleetMapStyle('streets')" :class="fleetMapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Streets</button>
+                <button type="button" @click="switchFleetMapStyle('satellite')" :class="fleetMapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Satellite</button>
+              </div>
+            </div>
+            <div id="otg-fleet-command-map" class="w-full h-[340px] sm:h-[380px]" aria-label="Live fleet vehicle positions map"></div>
+          </div>
+
+          <div class="flex gap-2 border-b border-stone-200 pb-3">
+            <button type="button" @click="accountSubTab = 'shippers'" :class="accountSubTab === 'shippers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Shippers (${shippers.length})`"></button>
+            <button type="button" @click="accountSubTab = 'receivers'" :class="accountSubTab === 'receivers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Receivers (${receivers.length})`"></button>
+            <button type="button" @click="accountSubTab = 'staff'" :class="accountSubTab === 'staff' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Staff (${staff.length})`"></button>
+          </div>
+
+          <div x-show="accountSubTab === 'shippers'" class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[600px]">
+                <thead><tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase text-stone-500"><th class="py-3 px-5">Name</th><th class="py-3 px-4">Phone</th><th class="py-3 px-4">Address</th><th class="py-3 px-5 text-right">Shipments</th></tr></thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="sh in shippers" :key="sh.id">
+                    <tr><td class="py-3 px-5 font-semibold" x-text="sh.name"></td><td class="py-3 px-4 font-mono text-xs" x-text="sh.phone"></td><td class="py-3 px-4 text-stone-600" x-text="sh.address"></td><td class="py-3 px-5 text-right font-mono font-semibold" x-text="sh.shipment_count"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div x-show="accountSubTab === 'receivers'" x-cloak class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[600px]">
+                <thead><tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase text-stone-500"><th class="py-3 px-5">Name</th><th class="py-3 px-4">Phone</th><th class="py-3 px-4">Address</th><th class="py-3 px-5 text-right">Shipments</th></tr></thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="rc in receivers" :key="rc.id">
+                    <tr><td class="py-3 px-5 font-semibold" x-text="rc.name"></td><td class="py-3 px-4 font-mono text-xs" x-text="rc.phone"></td><td class="py-3 px-4 text-stone-600" x-text="rc.address"></td><td class="py-3 px-5 text-right font-mono font-semibold" x-text="rc.shipment_count"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div x-show="accountSubTab === 'staff'" x-cloak class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[600px]">
+                <thead><tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase text-stone-500"><th class="py-3 px-5">Username</th><th class="py-3 px-4">Email</th><th class="py-3 px-4">Role</th><th class="py-3 px-5 text-right">Last Login</th></tr></thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="u in staff" :key="u.id">
+                    <tr><td class="py-3 px-5 font-semibold" x-text="u.username"></td><td class="py-3 px-4 text-stone-600" x-text="u.email"></td><td class="py-3 px-4"><span class="font-mono text-xs px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] font-semibold" x-text="u.role"></span></td><td class="py-3 px-5 text-right font-mono text-xs text-stone-500" x-text="u.last_login"></td></tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             TAB 7: HOMEPAGE, LOGO, PRICING & BILLING RULES CMS
+             =============================================================== -->
+        <section x-show="activeTab === 'cms'" x-cloak class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Live Storefront &amp; Billing Rules</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Homepage, Brand, Pricing &amp; Tax Settings</h1>
+            </div>
+            <div class="flex gap-2">
+              <a href="/" target="_blank" class="inline-flex items-center h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-xs font-semibold">Preview Live Site &nearr;</a>
+              <button type="button" @click="saveSiteConfig()" :disabled="saving" class="otg-btn-press h-10 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">
+                <span x-text="saving ? 'Publishing...' : 'Save & Publish Live'"></span>
+              </button>
+            </div>
+          </div>
+
+          <form @submit.prevent="saveSiteConfig()" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div class="xl:col-span-7 space-y-6">
+              <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
+                <h2 class="font-display text-lg font-bold text-stone-900">Brand Identity &amp; Live Ticker</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label class="block text-xs font-semibold text-stone-700 mb-1">Brand Name</label><input type="text" x-model="siteConfig.brand_name" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" /></div>
+                  <div><label class="block text-xs font-semibold text-stone-700 mb-1">Brand Tagline</label><input type="text" x-model="siteConfig.brand_tagline" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" /></div>
+                </div>
+                <div><label class="block text-xs font-semibold text-stone-700 mb-1">Custom Logo URL</label><input type="url" x-model="siteConfig.logo_url" placeholder="Leave blank for default SVG emblem" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-mono" /></div>
+                <div class="pt-2 border-t border-stone-100 space-y-2.5">
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" x-model="siteConfig.announcement_enabled" class="h-4 w-4 rounded border-stone-300 text-[#EA580C]" /><span class="text-sm font-semibold">Enable top consumer announcement / TV ticker bar</span></label>
+                  <input type="text" x-model="siteConfig.announcement_text" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" />
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
+                <h2 class="font-display text-lg font-bold text-stone-900">Consumer Hero Copy</h2>
+                <div><label class="block text-xs font-semibold text-stone-700 mb-1">Eyebrow</label><input type="text" x-model="siteConfig.hero_eyebrow" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" /></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label class="block text-xs font-semibold text-stone-700 mb-1">Headline Line 1</label><input type="text" x-model="siteConfig.hero_headline_line1" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" /></div>
+                  <div><label class="block text-xs font-semibold text-stone-700 mb-1">Headline Line 2</label><input type="text" x-model="siteConfig.hero_headline_line2" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm" /></div>
+                </div>
+                <div><label class="block text-xs font-semibold text-stone-700 mb-1">Subtitle</label><textarea rows="3" x-model="siteConfig.hero_subtitle" class="w-full p-3 rounded-lg border border-stone-300 text-sm"></textarea></div>
+              </div>
+
+              <!-- Mapbox & Geospatial Settings -->
+              <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-stone-900">Mapbox &amp; Geospatial Telemetry</h2>
+                    <p class="text-xs text-stone-500">Powers Mapbox GL JS v3 + Directions road routing on /shipment and Fleet Command.</p>
+                  </div>
+                  <span class="font-mono text-[11px] px-2.5 py-1 rounded-full" :class="siteConfig.mapbox_access_token || mapboxEnv.token ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'" x-text="siteConfig.mapbox_access_token || mapboxEnv.token ? 'Token Active' : 'Fallback Mode'"></span>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-stone-700 mb-1">Mapbox Public Access Token (starts with <code class="font-mono">pk.ey...</code>)</label>
+                  <input type="text" x-model="siteConfig.mapbox_access_token" placeholder="pk.eyJ1Ijoi..." class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-mono" />
+                  <p x-show="siteConfig.mapbox_access_token && siteConfig.mapbox_access_token.trim().startsWith('sk.')"
+                     class="mt-1.5 text-xs font-medium text-red-700">
+                    Secret token (sk.) detected — Mapbox GL JS in the browser requires your <strong>Public token (pk.ey...)</strong>. Falling back to Open Dark Map until a public token is saved.
+                  </p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-stone-700 mb-1">Default Mapbox Style</label>
+                  <select x-model="siteConfig.mapbox_style" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-mono">
+                    <option value="mapbox://styles/mapbox/dark-v11">Dark Ops (dark-v11)</option>
+                    <option value="mapbox://styles/mapbox/navigation-night-v1">Navigation Night (navigation-night-v1)</option>
+                    <option value="mapbox://styles/mapbox/streets-v12">Streets (streets-v12)</option>
+                    <option value="mapbox://styles/mapbox/satellite-streets-v12">Satellite Streets (satellite-streets-v12)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="xl:col-span-5 space-y-6">
+              <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
+                <h2 class="font-display text-lg font-bold text-stone-900">Pricing, Tax &amp; Invoice Rules</h2>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Currency</label><input type="text" x-model="siteConfig.currency_symbol" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Default Tax (%)</label><input type="number" step="0.1" x-model="siteConfig.default_tax_rate" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Fuel Surcharge (%)</label><input type="number" step="0.1" x-model="siteConfig.default_fuel_surcharge_pct" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Net Terms (Days)</label><input type="number" x-model="siteConfig.invoice_terms_days" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Metro Base</label><input type="number" step="0.01" x-model="siteConfig.rate_near_region" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Domestic Base</label><input type="number" step="0.01" x-model="siteConfig.rate_domestic" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Intl Base</label><input type="number" step="0.01" x-model="siteConfig.rate_international" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Fragile Fee</label><input type="number" step="0.01" x-model="siteConfig.fragile_fee" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-display text-lg font-bold text-stone-900">FAQ Manager</h2>
+                  <button type="button" @click="openFaqModal()" class="h-9 px-3 rounded-lg bg-stone-900 text-white text-xs font-semibold">+ Add FAQ</button>
+                </div>
+                <div class="divide-y divide-stone-200 border border-stone-200 rounded-xl overflow-hidden">
+                  <template x-for="f in faqs" :key="f.id">
+                    <div class="p-3 bg-white flex items-start justify-between gap-2">
+                      <p class="text-xs font-semibold text-stone-900 truncate" x-text="f.title"></p>
+                      <div class="flex gap-2 shrink-0">
+                        <button type="button" @click="openFaqModal(f)" class="text-xs text-stone-700 hover:text-[#EA580C]">Edit</button>
+                        <button type="button" @click="askDeleteFaq(f)" class="text-xs text-red-700">Delete</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ===============================================================
+             TAB 8: SECURITY & OPERATIONS AUDIT LOG
+             =============================================================== -->
+        <section x-show="activeTab === 'audit'" x-cloak class="space-y-6">
+          <div>
+            <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Compliance Trail</p>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Security &amp; Operations Audit Log</h1>
+            <p class="text-sm text-stone-600 mt-1">Immutable record of staff sign-ins, shipment locks, invoice payments, expense entries, and CMS publications.</p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm min-w-[700px]">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                    <th class="py-3.5 px-5">Timestamp</th>
+                    <th class="py-3.5 px-4">Operator</th>
+                    <th class="py-3.5 px-4">Action</th>
+                    <th class="py-3.5 px-4">Target</th>
+                    <th class="py-3.5 px-5">Details</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  <template x-for="log in auditLogs" :key="log.id">
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-3 px-5 font-mono text-xs text-stone-500 whitespace-nowrap" x-text="log.timestamp"></td>
+                      <td class="py-3 px-4 font-semibold text-stone-900" x-text="log.actor"></td>
+                      <td class="py-3 px-4"><span class="font-mono text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-800 font-semibold" x-text="log.action"></span></td>
+                      <td class="py-3 px-4 font-mono text-xs text-stone-800" x-text="log.target"></td>
+                      <td class="py-3 px-5 text-xs text-stone-600" x-text="log.details"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    {% include "dashboard/_modals.html" %}
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="{% static 'js/dashboard.js' %}?v={{ timestamp }}"></script>
+</body>
+</html>

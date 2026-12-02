@@ -1,52 +1,42 @@
-# logistics/callbacks.py
-from django.contrib.admin.utils import reverse
-from django.utils.translation import gettext_lazy as _
-from django.urls import reverse_lazy
-from django.templatetags.static import static
+# logistic/callbacks.py
+from django.db.models import Sum
 
 
 def dashboard_callback(request, context):
-    """
-    Callback to prepare custom variables for the index template used as a dashboard.
-    """
+    from .models import Shipment, Shipper, Receiver
+
+    total_shipments = Shipment.objects.count()
+    enroute_count = Shipment.objects.filter(status="ENROUTE").count()
+    delivered_count = Shipment.objects.filter(status="DELIVERED").count()
+    total_revenue = Shipment.objects.aggregate(total=Sum("total_freight"))["total"] or 0
+
     context.update(
         {
-            "title": "Logistics Dashboard",  # Custom variable for templates/admin/index.html
-            "total_shipments": (
-                request.user.shipments.count()
-                if hasattr(request.user, "shipments")
-                else 0
-            ),
+            "title": "On the Go Operations",
+            "total_shipments": total_shipments,
+            "enroute_count": enroute_count,
+            "delivered_count": delivered_count,
+            "total_revenue": total_revenue,
+            "shipper_count": Shipper.objects.count(),
+            "receiver_count": Receiver.objects.count(),
         }
     )
     return context
 
 
 def environment_callback(request):
-    """
-    Returns environment name and color type for the header label.
-    """
-    return ["Production", "success"]  # Example: "success" for green, adjust as needed
+    return ["On the Go · Active", "success"]
 
 
 def badge_callback(request):
-    """
-    Returns a badge number for the Dashboard link (e.g., total shipments).
-    """
     from .models import Shipment
 
     return Shipment.objects.count()
 
 
 def permission_callback(request):
-    """
-    Custom permission check for tabs.
-    """
-    return request.user.has_perm("logistics.view_shipment")
+    return request.user.has_perm("logistic.view_shipment")
 
 
 def environment_title_prefix_callback(request):
-    """
-    Returns a prefix for the title tag based on the environment.
-    """
-    return "[Prod] "  # Example prefix
+    return "[On the Go] "

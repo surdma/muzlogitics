@@ -1,16 +1,317 @@
-{% extends "_base.html" %} 
+{% extends "_base.html" %}
 
+{% block title %}Contact Dispatch — On the Go{% endblock %}
+{% block meta_description %}Contact On the Go dispatch for shipment bookings, commercial fleet accounts, customs documentation, or live delivery support.{% endblock %}
 
 {% block content %}
+<div x-data="{
+       form: {
+         name: '',
+         email: '',
+         phone: '',
+         topic: 'Book a Shipment',
+         mode: 'AIR',
+         tracking: '',
+         message: ''
+       },
+       errors: {},
+       submitting: false,
+       submittedRef: '',
 
-<div class="flex flex-col">
+       validateField(field) {
+         if (field === 'name') {
+           this.errors.name = this.form.name.trim().length < 2 ? 'Enter your full name.' : '';
+         }
+         if (field === 'email') {
+           const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim());
+           this.errors.email = ok ? '' : 'Enter a valid email address so dispatch can reply.';
+         }
+         if (field === 'message') {
+           this.errors.message = this.form.message.trim().length < 10 ? 'Include at least a short summary of your route or request.' : '';
+         }
+       },
 
-    <div class="flex flex-col  px-8 md:px-32">
-        <p>Contact Us</p>
+       submitForm() {
+         this.validateField('name');
+         this.validateField('email');
+         this.validateField('message');
+         if (this.errors.name || this.errors.email || this.errors.message) {
+           return;
+         }
+         this.submitting = true;
+         setTimeout(() => {
+           const code = Math.floor(1000 + Math.random() * 9000);
+           this.submittedRef = `OTG-REQ-${code}`;
+           this.submitting = false;
+         }, 350);
+       },
+
+       resetForm() {
+         this.form = {
+           name: '',
+           email: '',
+           phone: '',
+           topic: 'Book a Shipment',
+           mode: 'AIR',
+           tracking: '',
+           message: ''
+         };
+         this.errors = {};
+         this.submittedRef = '';
+       }
+     }">
+
+  <!-- Dark Mirror Header -->
+  <section class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#141312] via-[#1C1917] to-[#141312]" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <div class="max-w-3xl space-y-5">
+        <p class="otg-animate-enter text-xs font-mono uppercase tracking-[0.16em] text-[#FB923C] font-semibold">
+          Dispatch &amp; Support
+        </p>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Talk directly with</span></span>
+          <span class="otg-text-mask"><span class="otg-text-reveal otg-delay-1 text-stone-300">On the Go dispatch.</span></span>
+        </h1>
+        <p class="otg-animate-enter otg-delay-2 text-base sm:text-lg text-stone-300 leading-relaxed max-w-2xl">
+          Schedule a pickup, request a commercial freight quote, or resolve an active transit question. Include your tracking number if your inquiry is about a shipment already in motion.
+        </p>
+      </div>
     </div>
+  </section>
 
+  <!-- Main Contact Grid -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+
+      <!-- Left: Dispatch Channels -->
+      <aside class="lg:col-span-5 space-y-5">
+        <div class="rounded-2xl border border-stone-200 bg-white p-6 sm:p-7 space-y-6 shadow-xs">
+          <div>
+            <h2 class="font-display text-xl font-bold text-stone-900">Direct Operations Channels</h2>
+            <p class="mt-1 text-sm text-stone-600">Route coordinators respond to booking and active tracking inquiries daily.</p>
+          </div>
+
+          <dl class="space-y-4 text-sm">
+            <div class="flex items-start gap-3.5">
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] shrink-0">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                </svg>
+              </span>
+              <div>
+                <dt class="text-xs font-mono uppercase tracking-wider text-stone-500">Dispatch Email</dt>
+                <dd class="mt-0.5 font-semibold text-stone-900">{{ site_config.contact_email|default:"dispatch@onthego-logistics.com" }}</dd>
+                <dd class="text-xs text-stone-500">Quotes, manifests, and customs paperwork</dd>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] shrink-0">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+                </svg>
+              </span>
+              <div>
+                <dt class="text-xs font-mono uppercase tracking-wider text-stone-500">Operations Line</dt>
+                <dd class="mt-0.5 font-mono font-semibold text-stone-900">{{ site_config.contact_phone|default:"+234 (0) 800-OTG-MOVE" }}</dd>
+                <dd class="text-xs text-stone-500">Mon–Sat · 07:00 – 20:00 WAT (24/7 active fleet line)</dd>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] shrink-0">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                </svg>
+              </span>
+              <div>
+                <dt class="text-xs font-mono uppercase tracking-wider text-stone-500">Primary Sorting Hub</dt>
+                <dd class="mt-0.5 font-semibold text-stone-900">{{ site_config.hub_address|default:"On the Go Cargo Terminal, Ikeja Industrial Estate" }}</dd>
+                <dd class="text-xs text-stone-500">Walk-in hub drop-off and pallet consolidation bay</dd>
+              </div>
+            </div>
+          </dl>
+        </div>
+
+        <div class="otg-mirror-panel rounded-2xl p-6 text-white space-y-3">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#FB923C]">Faster Self-Service</p>
+          <h3 class="font-display text-lg font-bold">Checking an active delivery?</h3>
+          <p class="text-sm text-stone-300">
+            Inspect live transit checkpoints, carrier reference IDs, and expected delivery windows directly on our tracking board.
+          </p>
+          <a href="/shipment"
+             class="otg-btn-press inline-flex items-center justify-center w-full h-11 px-4 rounded-lg bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold">
+            Open Live Tracker &rarr;
+          </a>
+        </div>
+      </aside>
+
+      <!-- Right: Validated Dispatch Form -->
+      <div class="lg:col-span-7">
+        <div class="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xs">
+
+          <!-- Confirmation State -->
+          <div x-show="submittedRef"
+               x-cloak
+               role="status"
+               aria-live="polite"
+               class="py-8 text-center space-y-4">
+            <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 mx-auto">
+              <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+              </svg>
+            </div>
+            <h2 class="font-display text-2xl font-bold text-stone-900">Dispatch request logged</h2>
+            <p class="text-sm sm:text-base text-stone-600 max-w-md mx-auto">
+              Your inquiry has been queued with On the Go operations under reference
+              <span class="font-mono font-semibold text-stone-900" x-text="submittedRef"></span>.
+              We will follow up at <span class="font-semibold text-stone-900" x-text="form.email"></span>.
+            </p>
+            <div class="pt-3 flex flex-wrap justify-center gap-3">
+              <button type="button" @click="resetForm"
+                      class="otg-btn-press h-11 px-5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-sm font-semibold">
+                Send Another Inquiry
+              </button>
+              <a href="/shipment"
+                 class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+                Track a Shipment
+              </a>
+            </div>
+          </div>
+
+          <!-- Form Body -->
+          <form x-show="!submittedRef" @submit.prevent="submitForm" class="space-y-5" novalidate>
+            <div>
+              <h2 class="font-display text-2xl font-bold text-stone-900">Send a Dispatch Inquiry</h2>
+              <p class="mt-1 text-sm text-stone-600">Fields marked with <span class="text-[#EA580C] font-semibold">*</span> are required.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="contact-name" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Full Name <span class="text-[#EA580C]" aria-hidden="true">*</span>
+                </label>
+                <input id="contact-name"
+                       type="text"
+                       autocomplete="name"
+                       x-model="form.name"
+                       @blur="validateField('name')"
+                       placeholder="Amina Bello"
+                       class="w-full min-h-[46px] px-4 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200"
+                       required />
+                <p x-show="errors.name" x-text="errors.name" role="alert" class="mt-1 text-xs font-medium text-red-700"></p>
+              </div>
+
+              <div>
+                <label for="contact-email" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Email Address <span class="text-[#EA580C]" aria-hidden="true">*</span>
+                </label>
+                <input id="contact-email"
+                       type="email"
+                       autocomplete="email"
+                       x-model="form.email"
+                       @blur="validateField('email')"
+                       placeholder="amina@company.com"
+                       class="w-full min-h-[46px] px-4 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200"
+                       required />
+                <p x-show="errors.email" x-text="errors.email" role="alert" class="mt-1 text-xs font-medium text-red-700"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="contact-phone" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Phone Number <span class="text-xs font-normal text-stone-500">(optional)</span>
+                </label>
+                <input id="contact-phone"
+                       type="tel"
+                       autocomplete="tel"
+                       x-model="form.phone"
+                       placeholder="+234 801 234 5678"
+                       class="w-full min-h-[46px] px-4 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200" />
+              </div>
+
+              <div>
+                <label for="contact-topic" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Inquiry Type
+                </label>
+                <select id="contact-topic"
+                        x-model="form.topic"
+                        class="w-full min-h-[46px] px-3.5 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200">
+                  <option>Book a Shipment</option>
+                  <option>Active Tracking / Delivery Issue</option>
+                  <option>Commercial Fleet Account</option>
+                  <option>Customs &amp; Insurance Claim</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="contact-mode" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Freight Mode
+                </label>
+                <select id="contact-mode"
+                        x-model="form.mode"
+                        class="w-full min-h-[46px] px-3.5 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200">
+                  <option value="AIR">Air Freight</option>
+                  <option value="SEA">Sea Freight</option>
+                  <option value="LAND">Land Fleet</option>
+                  <option value="MIXED">Multiple / Not sure yet</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="contact-tracking" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                  Tracking Number <span class="text-xs font-normal text-stone-500">(if applicable)</span>
+                </label>
+                <input id="contact-tracking"
+                       type="text"
+                       x-model="form.tracking"
+                       placeholder="AIR261202OTG84K"
+                       class="w-full min-h-[46px] px-4 rounded-lg bg-white border border-stone-300 text-stone-900 font-mono text-sm placeholder:font-sans focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200" />
+              </div>
+            </div>
+
+            <div>
+              <label for="contact-message" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                Route &amp; Cargo Details <span class="text-[#EA580C]" aria-hidden="true">*</span>
+              </label>
+              <textarea id="contact-message"
+                        rows="5"
+                        x-model="form.message"
+                        @blur="validateField('message')"
+                        placeholder="Include origin, destination, approximate weight/package count, and preferred pickup date."
+                        class="w-full p-4 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm leading-relaxed focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200"
+                        required></textarea>
+              <p x-show="errors.message" x-text="errors.message" role="alert" class="mt-1 text-xs font-medium text-red-700"></p>
+            </div>
+
+            <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p class="text-xs text-stone-500">
+                By submitting, you agree to our
+                <a href="/privacy" class="text-[#EA580C] hover:underline font-medium">Privacy Policy</a>.
+              </p>
+              <button type="submit"
+                      :disabled="submitting"
+                      class="otg-btn-press inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-60 text-white text-sm font-semibold shadow-sm shrink-0">
+                <svg x-show="submitting" x-cloak class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span x-text="submitting ? 'Sending...' : 'Send to Dispatch'"></span>
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
 </div>
 
 <c-modal title="Service Detail" />
-
 {% endblock %}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 40" width="184" height="40" role="img" aria-labelledby="otg-logo-title">
+  <title id="otg-logo-title">On the Go Logistics</title>
+  <g id="otg-mark">
+    <rect x="2" y="2" width="36" height="36" rx="10" fill="#EA580C" />
+    <path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+    <path d="M23.5 12.5L29 17.5L23.5 22.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" />
+  </g>
+  <g id="otg-wordmark">
+    <text x="48" y="27" font-family="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.03em" fill="#1C1917">On the Go</text>
+  </g>
+</svg>

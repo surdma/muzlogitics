@@ -1,11 +1,65 @@
 from django.urls import path
-from .views import home, service, about, shipment, contact, faq
+from .views import home, service, about, shipment, contact, faq, privacy, terms, api_public_track
+from .admin_views import (
+    api_add_checkpoint,
+    api_create_account,
+    api_create_driver,
+    api_create_expense,
+    api_create_shipment,
+    api_create_vehicle,
+    api_delete_expense,
+    api_delete_faq,
+    api_delete_shipment,
+    api_geo_search,
+    api_record_invoice_payment,
+    api_save_faq,
+    api_save_site_config,
+    api_send_chat,
+    api_shipment_telemetry_ping,
+    api_update_vehicle,
+    dashboard_console,
+    dashboard_login,
+    dashboard_logout,
+    export_finance_csv,
+    export_shipments_csv,
+)
 
 urlpatterns = [
+    # Public Consumer Storefront
     path("", home, name="index"),
     path("service", service, name="service"),
     path("about", about, name="about"),
     path("shipment", shipment, name="shipment"),
     path("contact", contact, name="contact"),
     path("faq", faq, name="faq"),
+    path("privacy", privacy, name="privacy"),
+    path("policy", privacy, name="policy"),
+    path("terms", terms, name="terms"),
+    path("terms-condition", terms, name="terms_condition"),
+    path("api/track/<str:tracking_number>/", api_public_track, name="api_public_track"),
+
+    # Enterprise Operations Console Authentication & Views
+    path("dashboard/login/", dashboard_login, name="dashboard_login"),
+    path("dashboard/logout/", dashboard_logout, name="dashboard_logout"),
+    path("dashboard/", dashboard_console, name="dashboard_console"),
+    path("dashboard/export/shipments.csv", export_shipments_csv, name="dashboard_export_csv"),
+    path("dashboard/export/finance.csv", export_finance_csv, name="dashboard_export_finance_csv"),
+
+    # Enterprise Operations JSON APIs
+    path("dashboard/api/shipments/create/", api_create_shipment, name="api_create_shipment"),
+    path("dashboard/api/shipments/<int:pk>/checkpoint/", api_add_checkpoint, name="api_add_checkpoint"),
+    path("dashboard/api/shipments/<int:pk>/telemetry/", api_shipment_telemetry_ping, name="api_shipment_telemetry_ping"),
+    path("dashboard/api/shipments/<int:pk>/delete/", api_delete_shipment, name="api_delete_shipment"),
+    path("dashboard/api/geo/search/", api_geo_search, name="api_geo_search"),
+    path("dashboard/api/invoices/<int:pk>/payment/", api_record_invoice_payment, name="api_record_invoice_payment"),
+    path("dashboard/api/expenses/create/", api_create_expense, name="api_create_expense"),
+    path("dashboard/api/expenses/<int:pk>/delete/", api_delete_expense, name="api_delete_expense"),
+    path("dashboard/api/vehicles/create/", api_create_vehicle, name="api_create_vehicle"),
+    path("dashboard/api/vehicles/<int:pk>/update/", api_update_vehicle, name="api_update_vehicle"),
+    path("dashboard/api/drivers/create/", api_create_driver, name="api_create_driver"),
+    path("dashboard/api/chat/send/", api_send_chat, name="api_send_chat"),
+    path("dashboard/api/accounts/create/", api_create_account, name="api_create_account"),
+    path("dashboard/api/faqs/save/", api_save_faq, name="api_save_faq"),
+    path("dashboard/api/faqs/<int:pk>/delete/", api_delete_faq, name="api_delete_faq"),
+    path("dashboard/api/site-config/save/", api_save_site_config, name="api_save_site_config"),
 ]

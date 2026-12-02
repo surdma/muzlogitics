@@ -1,6 +1,6 @@
 # admin.py
 from django.contrib import admin
-from .models import Shipper, Receiver, Shipment, Package, ShipmentHistory,FAQ
+from .models import Shipper, Receiver, Shipment, Package, ShipmentHistory, FAQ, SiteConfiguration
 from unfold.admin import ModelAdmin, TabularInline
 from django.contrib import admin
 from django.contrib.admin import SimpleListFilter
@@ -295,3 +295,20 @@ class ShipmentHistoryAdmin(ModelAdmin):
 @admin.register(FAQ)
 class FAQAdmin(ModelAdmin):
     list_display = ("title", "description")
+
+
+@admin.register(SiteConfiguration)
+class SiteConfigurationAdmin(ModelAdmin):
+    list_display = ("brand_name", "brand_tagline", "contact_email", "updated_at")
+    fieldsets = (
+        ("Brand & Logo", {"fields": ("brand_name", "brand_tagline", "logo_url", "announcement_enabled", "announcement_text")}),
+        ("Consumer Hero Content", {"fields": ("hero_eyebrow", "hero_headline_line1", "hero_headline_line2", "hero_subtitle", "hero_cta_primary", "hero_cta_secondary")}),
+        ("Pricing & Rate Calculator", {"fields": ("currency_symbol", "rate_near_region", "rate_domestic", "rate_international", "pickup_fee", "per_kg_domestic", "per_kg_international", "fragile_fee", "express_domestic_fee", "express_intl_fee", "insurance_fee", "packaging_fee")}),
+        ("Contact & Socials", {"fields": ("contact_email", "contact_phone", "hub_address", "instagram_url")}),
+    )
+
+    def has_add_permission(self, request):
+        return not SiteConfiguration.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

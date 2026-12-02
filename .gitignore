@@ -5,4 +5,5 @@ media
 
 dump.rdb
 venv
-package?.json
+package.json
+/.venv

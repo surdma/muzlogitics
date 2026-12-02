@@ -1,9 +1,14 @@
-<!-- Modal toggle -->
-<button data-modal-target="toggle-modal" data-modal-toggle="toggle-modal" 
-type="button"
-class="w-full text-white bg-orange-700 hover:bg-orange-800 focus:ring-4 focus:outline-none focus:ring-orange-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-orange-600 dark:hover:bg-orange-700 dark:focus:ring-orange-800">
-    {{ title }}
-  </button>
-
-
-  <!-- class="block text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"  -->
+<button type="button"
+        @click="$dispatch('otg-open-modal', {
+          badge: '{{ badge|default:'On the Go Service' }}',
+          title: '{{ modal_title|default:title }}',
+          summary: '{{ summary|default:'Contact our dispatch team for route availability, weight limits, and scheduled pickup windows.' }}',
+          ctaLabel: '{{ cta_label|default:'Request Dispatch' }}',
+          ctaHref: '{{ cta_href|default:'/contact' }}'
+        })"
+        class="otg-btn-press inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold shadow-sm">
+  <span>{{ title }}</span>
+  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+  </svg>
+</button>

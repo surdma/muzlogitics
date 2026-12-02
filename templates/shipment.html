@@ -1,13 +1,814 @@
-{% extends "_base.html" %} 
+{% extends "_base.html" %}
+{% load static %}
 
+{% block title %}Track Shipment — {{ site_config.brand_name|default:"On the Go" }}{% endblock %}
+{% block meta_description %}Track your On the Go shipment in real time with live route mapping, step-by-step transit milestones, and delivery status updates.{% endblock %}
+
+{% block extra_head %}
+  {% if mapbox_token %}
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+  {% else %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  {% endif %}
+  <script defer src="{% static 'js/otg-map.js' %}?v={{ timestamp }}"></script>
+{% endblock %}
 
 {% block content %}
+<script id="otg-db-shipments" type="application/json">{{ db_shipments_json|safe|default:"[]" }}</script>
+<script id="otg-db-vehicles" type="application/json">{{ db_vehicles_json|safe|default:"[]" }}</script>
 
-<div class="flex flex-col">
+<div x-data="{
+       viewState: 'idle', // 'idle' | 'tracking' | 'not_found'
+       activeRailTab: 'timeline', // 'timeline' | 'details' | 'proof'
+       searchInput: '{{ initial_tracking|escapejs }}',
+       modeFilter: '{{ initial_mode|escapejs }}' || 'ALL',
+       isSearching: false,
+       notFoundCode: '',
+       validationError: '',
+       copied: false,
+       shared: false,
 
-    <p>Tack Shipment</p>
+       // Active shipment & checkpoint stepper
+       selectedShipment: null,
+       activeCheckpointIdx: 0,
+
+       // Modals
+       showWaybillModal: false,
+       showSupportModal: false,
+       supportSent: false,
+       supportNote: '',
+
+       // Map controller
+       mapEngine: null,
+       mapStyle: 'dark',
+       pollTimer: null,
+       mapboxToken: '{{ mapbox_token|escapejs }}',
+       mapboxStyle: '{{ mapbox_style|escapejs }}',
+
+       recentIds: [],
+       shipments: [
+         {
+           tracking_number: 'AIR261202OTG84K',
+           carrier_reference_no: 'OTG261202REF84K9',
+           origin: 'Lagos Hub (LOS)',
+           destination: 'London Gateway (LHR)',
+           origin_lat: 6.5774,
+           origin_lng: 3.3212,
+           destination_lat: 51.4700,
+           destination_lng: -0.4543,
+           current_lat: 35.8,
+           current_lng: 0.9,
+           distance_km: 5004.2,
+           remaining_km: 1742.6,
+           weight: 18.4,
+           product: 'Precision Optical Sensors (Fragile)',
+           total_freight: '420.00',
+           package_count: 2,
+           carrier: 'On the Go Air Cargo',
+           shipment_mode: 'AIR',
+           status: 'ENROUTE',
+           payment_mode: 'ONLINE',
+           shipper: 'Kano Instruments Ltd',
+           receiver: 'Thames Diagnostics UK',
+           expected_delivery_date: 'Dec 04, 2026 · 14:00',
+           departure_on: 'Dec 02, 2026 · 06:15',
+           pick_up_on: 'Dec 01, 2026',
+           progress: 65,
+           comments: 'Shock-indicator seals verified at origin hub. Priority customs lane assigned.',
+           history: [
+             {
+               timestamp: 'Dec 02, 2026 · 08:40',
+               location: 'Murtala Muhammed Cargo Terminal, Lagos',
+               status: 'ENROUTE',
+               updated_by: 'Air Dispatch',
+               remarks: 'Export customs cleared and loaded for London Gateway arrival.',
+               lat: 6.5774,
+               lng: 3.3212
+             },
+             {
+               timestamp: 'Dec 01, 2026 · 18:10',
+               location: 'Ikeja Sorting Hub, Lagos',
+               status: 'ENROUTE',
+               updated_by: 'Hub Intake Team',
+               remarks: 'Weighed at 18.4 kg across 2 reinforced crates. Fragile tags verified.',
+               lat: 6.6018,
+               lng: 3.3515
+             },
+             {
+               timestamp: 'Dec 01, 2026 · 13:25',
+               location: 'Victoria Island Pickup Dock',
+               status: 'PENDING',
+               updated_by: 'Courier Unit 14',
+               remarks: 'Consignment collected from shipper and tracking code issued.',
+               lat: 6.4281,
+               lng: 3.4219
+             }
+           ]
+         },
+         {
+           tracking_number: 'LAN261128OTG19M',
+           carrier_reference_no: 'OTG261128REF19M2',
+           origin: 'Apapa Distribution Yard',
+           destination: 'Abuja Central Depot',
+           origin_lat: 6.4488,
+           origin_lng: 3.3590,
+           destination_lat: 9.0765,
+           destination_lng: 7.3986,
+           current_lat: 9.0765,
+           current_lng: 7.3986,
+           distance_km: 534.8,
+           remaining_km: 0.0,
+           weight: 145.0,
+           product: 'Commercial Solar Inverters',
+           total_freight: '265.00',
+           package_count: 6,
+           carrier: 'On the Go Line-Haul Fleet',
+           shipment_mode: 'LAND',
+           status: 'DELIVERED',
+           payment_mode: 'ONLINE',
+           shipper: 'Helios Grid Supply',
+           receiver: 'Wuse Energy Partners',
+           expected_delivery_date: 'Nov 30, 2026 · 14:52',
+           departure_on: 'Nov 28, 2026 · 07:30',
+           pick_up_on: 'Nov 28, 2026',
+           progress: 100,
+           comments: 'Signed proof of delivery archived. Record locked automatically.',
+           history: [
+             {
+               timestamp: 'Nov 30, 2026 · 14:52',
+               location: 'Wuse II Commercial Depot, Abuja',
+               status: 'DELIVERED',
+               updated_by: 'Line-Haul Driver',
+               remarks: 'Signed by receiving manager. All 6 pallets inspected intact.',
+               lat: 9.0765,
+               lng: 7.4796
+             },
+             {
+               timestamp: 'Nov 29, 2026 · 11:20',
+               location: 'Lokoja Highway Relay Point',
+               status: 'ENROUTE',
+               updated_by: 'Route Coordinator',
+               remarks: 'Scheduled relay & seal inspection complete. On schedule for Abuja.',
+               lat: 7.8023,
+               lng: 6.7333
+             },
+             {
+               timestamp: 'Nov 28, 2026 · 07:30',
+               location: 'Apapa Distribution Yard, Lagos',
+               status: 'ENROUTE',
+               updated_by: 'Land Dispatch',
+               remarks: 'Departed origin yard on regional line-haul corridor.',
+               lat: 6.4488,
+               lng: 3.3590
+             }
+           ]
+         },
+         {
+           tracking_number: 'SEA261119OTG42C',
+           carrier_reference_no: 'OTG261119REF42C7',
+           origin: 'Port of Rotterdam (RTM)',
+           destination: 'Tin Can Island Port (LOS)',
+           origin_lat: 51.9244,
+           origin_lng: 4.4777,
+           destination_lat: 6.4335,
+           destination_lng: 3.3422,
+           current_lat: 36.1,
+           current_lng: -5.8,
+           distance_km: 5059.4,
+           remaining_km: 3420.1,
+           weight: 2480.0,
+           product: 'Industrial Packaging Rollers (LCL)',
+           total_freight: '1890.00',
+           package_count: 14,
+           carrier: 'On the Go Ocean Freight',
+           shipment_mode: 'SEA',
+           status: 'PENDING',
+           payment_mode: 'ONLINE',
+           shipper: 'Maas Industrial BV',
+           receiver: 'Ogun Packaging Works',
+           expected_delivery_date: 'Dec 14, 2026 · 10:00',
+           departure_on: 'Nov 22, 2026 · 21:00',
+           pick_up_on: 'Nov 19, 2026',
+           progress: 32,
+           comments: 'Container seal verified. Pre-arrival customs dossier filed.',
+           history: [
+             {
+               timestamp: 'Nov 22, 2026 · 21:00',
+               location: 'Port of Rotterdam Terminal 4',
+               status: 'PENDING',
+               updated_by: 'Ocean Desk',
+               remarks: 'Consolidated LCL container sealed and staged for vessel departure.',
+               lat: 51.9244,
+               lng: 4.4777
+             },
+             {
+               timestamp: 'Nov 19, 2026 · 15:40',
+               location: 'Rotterdam Export Warehouse',
+               status: 'PENDING',
+               updated_by: 'Export Intake',
+               remarks: '14 wooden crates logged on manifest. Bill of lading verified.',
+               lat: 51.9150,
+               lng: 4.4600
+             }
+           ]
+         }
+       ],
+
+       init() {
+         try {
+           const raw = document.getElementById('otg-db-shipments')?.textContent || '[]';
+           const dbItems = JSON.parse(raw);
+           if (Array.isArray(dbItems) && dbItems.length > 0) {
+             dbItems.forEach((item) => {
+               if (!this.shipments.some((s) => s.tracking_number === item.tracking_number)) {
+                 this.shipments.unshift(item);
+               }
+             });
+           }
+         } catch (e) {}
+
+         try {
+           const saved = JSON.parse(localStorage.getItem('otg_recent_tracks') || '[]');
+           if (Array.isArray(saved)) this.recentIds = saved.slice(0, 4);
+         } catch (e) {}
+
+         // Only enter active tracking view if a tracking ID was supplied via URL
+         if (this.searchInput) {
+           this.lookupShipment(false);
+         }
+       },
+
+       rememberTracking(code) {
+         const updated = [code, ...this.recentIds.filter((c) => c !== code)].slice(0, 4);
+         this.recentIds = updated;
+         try { localStorage.setItem('otg_recent_tracks', JSON.stringify(updated)); } catch (e) {}
+       },
+
+       lookupShipment(withDelay = true) {
+         const code = this.searchInput.trim().toUpperCase();
+         if (!code) {
+           this.validationError = 'Enter your tracking number or carrier reference.';
+           return;
+         }
+         this.validationError = '';
+         this.notFoundCode = '';
+
+         const execute = () => {
+           const match = this.shipments.find((s) => {
+             const idMatch =
+               s.tracking_number.toUpperCase() === code ||
+               s.carrier_reference_no.toUpperCase() === code;
+             const modeMatch =
+               this.modeFilter === 'ALL' || !this.modeFilter || s.shipment_mode === this.modeFilter;
+             return idMatch && modeMatch;
+           });
+
+           if (match) {
+             this.selectedShipment = match;
+             this.activeCheckpointIdx = 0;
+             this.activeRailTab = 'timeline';
+             this.viewState = 'tracking';
+             this.rememberTracking(match.tracking_number);
+             window.history.replaceState(null, '', `/shipment?tracking=${encodeURIComponent(match.tracking_number)}`);
+             this.$nextTick(() => {
+               this.initLiveMap();
+               this.startLivePolling();
+             });
+           } else {
+             this.selectedShipment = null;
+             this.notFoundCode = code;
+             this.viewState = 'not_found';
+             this.stopPolling();
+           }
+           this.isSearching = false;
+         };
+
+         if (withDelay) {
+           this.isSearching = true;
+           setTimeout(execute, 220);
+         } else {
+           execute();
+         }
+       },
+
+       trackCode(code) {
+         this.searchInput = code;
+         this.modeFilter = 'ALL';
+         this.lookupShipment(true);
+       },
+
+       backToSearch() {
+         this.stopPolling();
+         if (this.mapEngine) {
+           this.mapEngine.destroy();
+           this.mapEngine = null;
+         }
+         this.selectedShipment = null;
+         this.notFoundCode = '';
+         this.searchInput = '';
+         this.viewState = 'idle';
+         window.history.replaceState(null, '', '/shipment');
+       },
+
+       initLiveMap() {
+         if (typeof window.OtgMapEngine === 'undefined') return;
+         const el = document.getElementById('otg-shipment-map');
+         if (!el) return;
+         if (this.mapEngine && this.mapEngine.containerEl !== el) {
+           this.mapEngine.destroy();
+           this.mapEngine = null;
+         }
+         if (!this.mapEngine) {
+           this.mapEngine = new window.OtgMapEngine('otg-shipment-map', {
+             token: this.mapboxToken,
+             style: this.mapboxStyle
+           });
+         }
+         if (this.selectedShipment) {
+           setTimeout(() => {
+             this.mapEngine.resize();
+             this.mapEngine.renderShipment(this.selectedShipment);
+           }, 80);
+         }
+       },
+
+       startLivePolling() {
+         this.stopPolling();
+         this.pollTimer = setInterval(async () => {
+           if (this.viewState !== 'tracking' || !this.selectedShipment || this.selectedShipment.status === 'DELIVERED') return;
+           try {
+             const res = await fetch(`/api/track/${encodeURIComponent(this.selectedShipment.tracking_number)}/`);
+             if (!res.ok) return;
+             const fresh = await res.json();
+             const moved =
+               fresh.current_lat !== this.selectedShipment.current_lat ||
+               fresh.current_lng !== this.selectedShipment.current_lng ||
+               fresh.status !== this.selectedShipment.status;
+             if (moved) {
+               this.selectedShipment = { ...this.selectedShipment, ...fresh };
+               if (this.mapEngine) this.mapEngine.renderShipment(this.selectedShipment);
+             }
+           } catch (e) {}
+         }, 20000);
+       },
+
+       stopPolling() {
+         if (this.pollTimer) {
+           clearInterval(this.pollTimer);
+           this.pollTimer = null;
+         }
+       },
+
+       switchMapStyle(preset) {
+         this.mapStyle = preset;
+         if (this.mapEngine) this.mapEngine.setStyle(preset);
+       },
+
+       selectCheckpoint(idx) {
+         if (!this.selectedShipment?.history?.length) return;
+         const max = this.selectedShipment.history.length - 1;
+         this.activeCheckpointIdx = Math.max(0, Math.min(max, idx));
+         const ev = this.selectedShipment.history[this.activeCheckpointIdx];
+         if (this.mapEngine && ev?.lat != null && ev?.lng != null) {
+           this.mapEngine.flyTo(ev.lat, ev.lng, 10);
+         }
+       },
+
+       stepCheckpoint(delta) {
+         this.selectCheckpoint(this.activeCheckpointIdx + delta);
+       },
+
+       copyTracking(code) {
+         if (!navigator.clipboard) return;
+         navigator.clipboard.writeText(code).then(() => {
+           this.copied = true;
+           setTimeout(() => (this.copied = false), 1800);
+         });
+       },
+
+       shareLink() {
+         const url = window.location.href;
+         if (!navigator.clipboard) return;
+         navigator.clipboard.writeText(url).then(() => {
+           this.shared = true;
+           setTimeout(() => (this.shared = false), 2000);
+         });
+       },
+
+       submitSupportRequest() {
+         if (!this.supportNote.trim()) return;
+         this.supportSent = true;
+         setTimeout(() => {
+           this.supportNote = '';
+         }, 200);
+       },
+
+       statusClasses(status) {
+         if (status === 'DELIVERED') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+         if (status === 'ENROUTE') return 'bg-orange-50 text-[#C2410C] border-orange-200';
+         return 'bg-amber-50 text-amber-800 border-amber-200';
+       },
+
+       statusDot(status) {
+         if (status === 'DELIVERED') return 'bg-emerald-600';
+         if (status === 'ENROUTE') return 'bg-[#EA580C]';
+         return 'bg-amber-500';
+       }
+     }"
+     @keydown.escape.window="showWaybillModal = false; showSupportModal = false;">
+
+  <!-- =====================================================================
+       STATE 1: IDLE / SHIPMENT LOOKUP LANDING (NO ACTIVE TRACKING ID)
+       ===================================================================== -->
+  <section x-show="viewState === 'idle'" class="min-h-[calc(100dvh-72px)] flex flex-col">
+    <div class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+      <div class="absolute inset-0 opacity-[0.06] pointer-events-none"
+           style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 56px 56px;"
+           aria-hidden="true"></div>
+
+      <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center space-y-6">
+        <div class="otg-animate-enter inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+          <span class="otg-beacon inline-block h-2 w-2 rounded-full bg-[#EA580C] text-[#EA580C]"></span>
+          <span class="text-xs font-mono uppercase tracking-[0.14em] text-stone-200">Live Cargo Tracking</span>
+        </div>
+
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Track your shipment</span></span>
+          <span class="otg-text-mask"><span class="otg-text-reveal otg-delay-1 text-stone-300">across every checkpoint.</span></span>
+        </h1>
+
+        <p class="otg-animate-enter otg-delay-2 text-sm sm:text-base text-stone-300 max-w-xl mx-auto">
+          Enter your On the Go tracking number or carrier reference to open the live route map, milestone timeline, and delivery window.
+        </p>
+
+        <!-- Focused Lookup Console -->
+        <div class="otg-glass-dark rounded-2xl p-4 sm:p-5 text-left max-w-2xl mx-auto">
+          <form @submit.prevent="lookupShipment(true)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5" novalidate>
+            <div class="sm:col-span-8">
+              <label for="idle-track-input" class="sr-only">Tracking number</label>
+              <input id="idle-track-input"
+                     type="search"
+                     x-model="searchInput"
+                     @input="validationError = ''"
+                     placeholder="Enter tracking number (e.g. AIR261202OTG84K)"
+                     class="w-full h-12 px-4 rounded-lg bg-stone-900/90 border border-stone-700 text-white font-mono text-sm placeholder:font-sans placeholder:text-stone-400 focus:border-[#EA580C] focus:ring-2 focus:ring-orange-500/30" />
+            </div>
+            <div class="sm:col-span-4">
+              <button type="submit" :disabled="isSearching"
+                      class="otg-btn-press w-full h-12 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                <span x-text="isSearching ? 'Locating...' : 'Track Shipment'"></span>
+              </button>
+            </div>
+          </form>
+          <p x-show="validationError" x-text="validationError" role="alert" class="mt-2 text-xs font-medium text-orange-300"></p>
+
+          <!-- Recent Searches or Quick Try -->
+          <div class="mt-3.5 pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-stone-400 font-mono uppercase tracking-wider" x-text="recentIds.length ? 'Recent:' : 'Quick lookup:'"></span>
+            <template x-for="code in (recentIds.length ? recentIds : shipments.slice(0, 3).map(s => s.tracking_number))" :key="code">
+              <button type="button" @click="trackCode(code)"
+                      class="otg-btn-press inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-stone-100 font-mono transition-colors">
+                <span x-text="code"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contextual Idle-Only Info (Hidden completely once tracking a specific ID) -->
+    <div class="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="rounded-2xl bg-white border border-stone-200 p-5 space-y-2 shadow-xs">
+        <span class="font-mono text-xs font-bold text-[#EA580C]">AIR · PREFIX</span>
+        <h2 class="font-display text-base font-bold text-stone-900">Air Freight Tracking</h2>
+        <p class="text-sm text-stone-600">Follow export customs release, flight corridor progress, and airport-to-door handover.</p>
+      </div>
+      <div class="rounded-2xl bg-white border border-stone-200 p-5 space-y-2 shadow-xs">
+        <span class="font-mono text-xs font-bold text-[#EA580C]">LAN · PREFIX</span>
+        <h2 class="font-display text-base font-bold text-stone-900">Land Fleet Tracking</h2>
+        <p class="text-sm text-stone-600">Inspect regional highway routes, relay checkpoints, and signed doorstep delivery proof.</p>
+      </div>
+      <div class="rounded-2xl bg-white border border-stone-200 p-5 space-y-2 shadow-xs">
+        <span class="font-mono text-xs font-bold text-[#EA580C]">SEA · PREFIX</span>
+        <h2 class="font-display text-base font-bold text-stone-900">Ocean Container Tracking</h2>
+        <p class="text-sm text-stone-600">Monitor port staging, container seal logs, maritime transit, and destination port clearance.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       STATE 2: NOT FOUND (FOCUSED RECOVERY VIEW)
+       ===================================================================== -->
+  <section x-show="viewState === 'not_found'" x-cloak class="min-h-[70dvh] flex items-center justify-center px-4 py-16">
+    <div class="max-w-lg w-full rounded-2xl border border-stone-200 bg-white p-8 text-center space-y-5 shadow-xs">
+      <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-[#EA580C] mx-auto">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h1 class="font-display text-2xl font-bold text-stone-900">Tracking number not found</h1>
+        <p class="text-sm text-stone-600">
+          We could not match <span class="font-mono font-semibold text-stone-900" x-text="notFoundCode"></span>. Verify the AIR, SEA, or LAN prefix on your booking confirmation.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button type="button" @click="backToSearch()" class="otg-btn-press h-11 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+          &larr; Try Another Number
+        </button>
+        <a href="/contact" class="otg-btn-press inline-flex items-center justify-center h-11 px-5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-sm font-semibold">
+          Contact Dispatch
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       STATE 3: ACTIVE SHIPMENT LIVE TRACKING WORKSPACE (DENSE SPLIT VIEW)
+       ===================================================================== -->
+  <section x-show="viewState === 'tracking' && selectedShipment" x-cloak class="flex flex-col min-h-[calc(100dvh-72px)] bg-[#F5F5F4]">
+
+    <!-- Compact Top Action Bar -->
+    <div class="bg-[#141312] text-white border-b border-stone-800 px-4 sm:px-6 lg:px-8 py-3">
+      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" @click="backToSearch()"
+                  class="otg-btn-press inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-stone-200">
+            &larr; Track Another
+          </button>
+          <div class="flex items-center gap-2">
+            <h1 class="font-mono text-base sm:text-lg font-bold text-white tabular-nums" x-text="selectedShipment?.tracking_number"></h1>
+            <button type="button" @click="copyTracking(selectedShipment.tracking_number)"
+                    class="h-7 px-2 rounded bg-white/10 hover:bg-white/20 text-[11px] font-mono text-stone-200"
+                    x-text="copied ? 'Copied' : 'Copy'"></button>
+          </div>
+          <span :class="statusClasses(selectedShipment?.status)"
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border">
+            <span class="h-1.5 w-1.5 rounded-full" :class="statusDot(selectedShipment?.status)"></span>
+            <span x-text="selectedShipment?.status"></span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" @click="shareLink()"
+                  class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-stone-200"
+                  x-text="shared ? 'Link Copied' : 'Share'"></button>
+          <button type="button" @click="showWaybillModal = true"
+                  class="h-9 px-3.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-xs font-semibold text-white">
+            Waybill &amp; Details
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dense Two-Column Split: Left Tracking Rail + Right Full-Height Map -->
+    <div class="flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- LEFT RAIL (5 Cols): Route Summary + Tabbed Checkpoints / Cargo / Proof -->
+      <aside class="lg:col-span-5 xl:col-span-4 bg-white border-r border-stone-200 flex flex-col">
+
+        <!-- Dense Corridor Header -->
+        <div class="p-5 border-b border-stone-200 space-y-4">
+          <div class="flex items-center justify-between gap-2 text-xs font-mono text-stone-500">
+            <span x-text="`${selectedShipment?.shipment_mode} FREIGHT`"></span>
+            <span class="tabular-nums font-semibold text-stone-800" x-text="`ETA: ${selectedShipment?.expected_delivery_date}`"></span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <span class="block text-[10px] font-mono uppercase tracking-wider text-stone-400">Origin</span>
+              <span class="font-display font-bold text-stone-900 leading-snug" x-text="selectedShipment?.origin"></span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] font-mono uppercase tracking-wider text-stone-400">Destination</span>
+              <span class="font-display font-bold text-stone-900 leading-snug" x-text="selectedShipment?.destination"></span>
+            </div>
+          </div>
+
+          <!-- Compact Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-stone-500" x-text="selectedShipment?.remaining_km != null && selectedShipment?.remaining_km > 0 ? `${selectedShipment.remaining_km} km remaining` : (selectedShipment?.status === 'DELIVERED' ? 'Delivered' : 'In transit')"></span>
+              <span class="font-semibold text-[#EA580C] tabular-nums" x-text="`${selectedShipment?.progress || 0}%`"></span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-stone-200 overflow-hidden">
+              <div class="h-full rounded-full bg-[#EA580C] transition-all duration-500" :style="`width: ${selectedShipment?.progress || 0}%`"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rail Navigation Tabs -->
+        <div role="tablist" class="grid grid-cols-3 border-b border-stone-200 bg-stone-50 text-xs font-semibold">
+          <button type="button" role="tab" @click="activeRailTab = 'timeline'"
+                  :class="activeRailTab === 'timeline' ? 'text-[#EA580C] border-b-2 border-[#EA580C] bg-white' : 'text-stone-600 hover:text-stone-900'"
+                  class="py-3 text-center transition-colors">
+            Timeline (<span x-text="selectedShipment?.history?.length || 0"></span>)
+          </button>
+          <button type="button" role="tab" @click="activeRailTab = 'details'"
+                  :class="activeRailTab === 'details' ? 'text-[#EA580C] border-b-2 border-[#EA580C] bg-white' : 'text-stone-600 hover:text-stone-900'"
+                  class="py-3 text-center transition-colors">
+            Cargo Info
+          </button>
+          <button type="button" role="tab" @click="activeRailTab = 'proof'"
+                  :class="activeRailTab === 'proof' ? 'text-[#EA580C] border-b-2 border-[#EA580C] bg-white' : 'text-stone-600 hover:text-stone-900'"
+                  class="py-3 text-center transition-colors">
+            Delivery
+          </button>
+        </div>
+
+        <!-- RAIL TAB 1: TIMELINE WITH PREV / NEXT STEPPER -->
+        <div x-show="activeRailTab === 'timeline'" class="flex-1 flex flex-col justify-between p-5 space-y-4 overflow-y-auto">
+          <div class="space-y-4">
+            <!-- Stepper Controls -->
+            <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
+              <span class="text-xs font-mono text-stone-600"
+                    x-text="`Stop ${activeCheckpointIdx + 1} of ${selectedShipment?.history?.length || 1}`"></span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="stepCheckpoint(1)"
+                        :disabled="activeCheckpointIdx >= (selectedShipment?.history?.length || 1) - 1"
+                        class="h-8 px-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40 text-xs font-semibold text-stone-800">
+                  &larr; Prev
+                </button>
+                <button type="button" @click="stepCheckpoint(-1)"
+                        :disabled="activeCheckpointIdx <= 0"
+                        class="h-8 px-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40 text-xs font-semibold text-stone-800">
+                  Next &rarr;
+                </button>
+              </div>
+            </div>
+
+            <!-- Checkpoint List -->
+            <ol class="relative border-l-2 border-stone-200 ml-2.5 space-y-3">
+              <template x-for="(ev, idx) in (selectedShipment?.history || [])" :key="idx">
+                <li class="pl-5 relative">
+                  <span :class="idx === activeCheckpointIdx ? 'bg-[#EA580C] ring-4 ring-orange-100' : 'bg-stone-300'"
+                        class="absolute -left-[7px] top-2.5 h-3 w-3 rounded-full border-2 border-white"></span>
+                  <button type="button" @click="selectCheckpoint(idx)"
+                          :class="idx === activeCheckpointIdx ? 'border-orange-300 bg-orange-50/50' : 'border-stone-200 bg-white hover:bg-stone-50'"
+                          class="w-full text-left rounded-xl border p-3.5 transition-colors space-y-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="font-display text-sm font-bold text-stone-900" x-text="ev.location"></p>
+                      <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 shrink-0" x-text="ev.status"></span>
+                    </div>
+                    <p class="text-xs text-stone-600 leading-relaxed" x-text="ev.remarks"></p>
+                    <p class="font-mono text-[11px] text-stone-400" x-text="`${ev.timestamp} · ${ev.updated_by}`"></p>
+                  </button>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </div>
+
+        <!-- RAIL TAB 2: CARGO & ROUTE MANIFEST -->
+        <div x-show="activeRailTab === 'details'" x-cloak class="flex-1 p-5 space-y-4 overflow-y-auto text-sm">
+          <dl class="divide-y divide-stone-200 border border-stone-200 rounded-xl overflow-hidden bg-white">
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Cargo</dt><dd class="font-semibold text-stone-900 text-right" x-text="selectedShipment?.product"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Weight &amp; Pieces</dt><dd class="font-mono font-semibold text-stone-900 tabular-nums" x-text="`${selectedShipment?.weight} kg · ${selectedShipment?.package_count} pcs`"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Shipper</dt><dd class="font-semibold text-stone-900 text-right" x-text="selectedShipment?.shipper"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Receiver</dt><dd class="font-semibold text-stone-900 text-right" x-text="selectedShipment?.receiver"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Carrier</dt><dd class="font-medium text-stone-800 text-right" x-text="selectedShipment?.carrier"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Reference #</dt><dd class="font-mono text-xs font-semibold text-stone-800" x-text="selectedShipment?.carrier_reference_no"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Picked Up</dt><dd class="font-mono text-xs text-stone-700" x-text="selectedShipment?.pick_up_on"></dd></div>
+            <div class="px-4 py-3 flex justify-between gap-3"><dt class="text-stone-500">Departed</dt><dd class="font-mono text-xs text-stone-700" x-text="selectedShipment?.departure_on"></dd></div>
+          </dl>
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-4 text-xs text-stone-600">
+            <p class="font-mono uppercase tracking-wider text-stone-400 mb-1">Handling Notes</p>
+            <p x-text="selectedShipment?.comments || 'Standard freight handling applied.'"></p>
+          </div>
+          <button type="button" @click="showWaybillModal = true" class="otg-btn-press w-full h-10 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">
+            Open Full Printable Waybill
+          </button>
+        </div>
+
+        <!-- RAIL TAB 3: DELIVERY PROOF & DISPATCH ACTIONS -->
+        <div x-show="activeRailTab === 'proof'" x-cloak class="flex-1 p-5 space-y-4 overflow-y-auto">
+          <div x-show="selectedShipment?.status === 'DELIVERED'" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+            <p class="font-display font-bold text-emerald-900 text-sm">Signed Proof of Delivery (Locked)</p>
+            <p class="text-xs text-emerald-800 leading-relaxed">
+              This consignment was handed over at <strong x-text="selectedShipment?.destination"></strong> and locked permanently in the On the Go ledger.
+            </p>
+          </div>
+
+          <div x-show="selectedShipment?.status !== 'DELIVERED'" class="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2.5">
+            <p class="font-display font-bold text-stone-900 text-sm">Active Delivery Window</p>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              Expected arrival: <strong class="font-mono text-stone-900" x-text="selectedShipment?.expected_delivery_date"></strong>. Need to update receiver instructions or authorize hub pickup?
+            </p>
+            <button type="button" @click="supportSent = false; showSupportModal = true"
+                    class="otg-btn-press w-full h-10 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">
+              Request Delivery Update
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL (7 Cols): FULL-HEIGHT LIVE ROUTE MAP -->
+      <div class="lg:col-span-7 xl:col-span-8 relative min-h-[420px] lg:min-h-[calc(100dvh-132px)] bg-[#141312]">
+        <div id="otg-shipment-map" class="w-full h-full min-h-[420px] lg:min-h-[calc(100dvh-132px)]" aria-label="Live shipment route map"></div>
+
+        <!-- Clean Consumer Route Readout Pill (No SDK/technical jargon) -->
+        <div class="pointer-events-none absolute top-4 left-4 z-[400] max-w-[calc(100%-2rem)]">
+          <div class="otg-glass-dark rounded-xl px-4 py-2.5 text-white text-xs flex flex-wrap items-center gap-2.5">
+            <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
+            <span class="font-semibold" x-text="`${selectedShipment?.origin} → ${selectedShipment?.destination}`"></span>
+            <span class="text-stone-500">|</span>
+            <span class="font-mono tabular-nums text-stone-200"
+                  x-text="selectedShipment?.remaining_km != null && selectedShipment?.remaining_km > 0 ? `${selectedShipment.remaining_km} km left` : `${selectedShipment?.distance_km || 0} km total`"></span>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Clean Map Controls -->
+        <div class="absolute bottom-4 left-4 right-4 z-[400] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="pointer-events-auto inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-xs font-medium">
+            <button type="button" @click="switchMapStyle('dark')" :class="mapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Dark</button>
+            <button type="button" @click="switchMapStyle('streets')" :class="mapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Streets</button>
+            <button type="button" @click="switchMapStyle('satellite')" :class="mapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Satellite</button>
+          </div>
+
+          <button type="button" @click="mapEngine && mapEngine.recenter()"
+                  class="pointer-events-auto h-9 px-3.5 rounded-lg bg-[#141312]/90 hover:bg-stone-800 border border-white/15 text-white text-xs font-semibold backdrop-blur-md">
+            Fit Full Route
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MODAL 1: WAYBILL & FULL SHIPMENT MANIFEST
+       ===================================================================== -->
+  <div x-show="showWaybillModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div @click="showWaybillModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-xl rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-lg font-bold text-stone-900">Shipment Waybill</h2>
+          <p class="font-mono text-xs text-[#EA580C]" x-text="selectedShipment?.tracking_number"></p>
+        </div>
+        <button type="button" @click="showWaybillModal = false" aria-label="Close" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+      </div>
+      <div class="p-6 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-3">
+            <p class="font-mono uppercase text-stone-400">Origin / Shipper</p>
+            <p class="font-semibold text-stone-900 mt-0.5" x-text="selectedShipment?.shipper"></p>
+            <p class="text-stone-600" x-text="selectedShipment?.origin"></p>
+          </div>
+          <div class="rounded-xl bg-stone-50 border border-stone-200 p-3">
+            <p class="font-mono uppercase text-stone-400">Destination / Receiver</p>
+            <p class="font-semibold text-stone-900 mt-0.5" x-text="selectedShipment?.receiver"></p>
+            <p class="text-stone-600" x-text="selectedShipment?.destination"></p>
+          </div>
+        </div>
+        <dl class="divide-y divide-stone-200 border-t border-b border-stone-200">
+          <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Cargo</dt><dd class="font-semibold text-stone-900" x-text="selectedShipment?.product"></dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Mode &amp; Weight</dt><dd class="font-mono font-semibold" x-text="`${selectedShipment?.shipment_mode} · ${selectedShipment?.weight} kg (${selectedShipment?.package_count} pcs)`"></dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Carrier Ref</dt><dd class="font-mono text-xs font-semibold" x-text="selectedShipment?.carrier_reference_no"></dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Expected Delivery</dt><dd class="font-mono text-xs font-semibold" x-text="selectedShipment?.expected_delivery_date"></dd></div>
+        </dl>
+      </div>
+      <div class="px-6 py-4 border-t border-stone-200 bg-stone-50 flex justify-end gap-2">
+        <button type="button" @click="showWaybillModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Close</button>
+        <button type="button" @click="window.print()" class="h-10 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Print Waybill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: DELIVERY UPDATE / DISPATCH SUPPORT REQUEST
+       ===================================================================== -->
+  <div x-show="showSupportModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div @click="showSupportModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-lg font-bold text-stone-900">Delivery Instructions</h2>
+          <p class="font-mono text-xs text-[#EA580C]" x-text="selectedShipment?.tracking_number"></p>
+        </div>
+        <button type="button" @click="showSupportModal = false" aria-label="Close" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+      </div>
+      <div class="p-6">
+        <div x-show="supportSent" class="py-4 text-center space-y-3">
+          <p class="font-display font-bold text-stone-900">Request logged with dispatch</p>
+          <p class="text-xs text-stone-600">Our route coordinator will confirm your updated delivery instructions shortly.</p>
+          <button type="button" @click="showSupportModal = false" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Done</button>
+        </div>
+        <form x-show="!supportSent" @submit.prevent="submitSupportRequest()" class="space-y-4 text-sm">
+          <div>
+            <label for="support-note-input" class="block text-xs font-semibold text-stone-700 mb-1">Updated Receiver Note or Pickup Request *</label>
+            <textarea id="support-note-input" rows="4" x-model="supportNote" required placeholder="e.g. Hold at Ikeja hub for pickup, or deliver after 14:00..." class="w-full p-3 rounded-lg border border-stone-300 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" @click="showSupportModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="h-10 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Send to Dispatch</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
 </div>
-
-<c-modal title="Service Detail" />
-
 {% endblock %}

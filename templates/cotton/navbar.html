@@ -1,77 +1,124 @@
 {% load static %}
 
+<header x-data="navbar"
+        @keydown.escape.window="mobileOpen = false"
+        class="sticky top-0 z-40 w-full otg-glass-light border-b border-stone-200/80">
+  <nav aria-label="Primary navigation" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 sm:h-[72px] items-center justify-between gap-4">
 
+      <!-- Brand Logo (Dynamic from SiteConfiguration) -->
+      <a href="/" class="flex items-center gap-2.5 group shrink-0 focus:outline-none rounded-lg py-1" aria-label="{{ site_config.brand_name|default:'On the Go' }} Home">
+        {% if site_config.logo_url %}
+        <img src="{{ site_config.logo_url }}" alt="{{ site_config.brand_name|default:'On the Go' }} logo" class="h-9 w-9 rounded-[10px] object-contain bg-white border border-stone-200 p-1" />
+        {% else %}
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#EA580C] shadow-sm transition-transform duration-200 group-hover:scale-105">
+          <svg class="h-6 w-6" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M23.5 12.5L29 17.5L23.5 22.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" />
+          </svg>
+        </span>
+        {% endif %}
+        <div class="flex flex-col leading-none">
+          <span class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-stone-900">{{ site_config.brand_name|default:"On the Go" }}</span>
+          <span class="text-[10px] font-mono uppercase tracking-[0.14em] text-stone-500">{{ site_config.brand_tagline|default:"Fleet & Freight" }}</span>
+        </div>
+      </a>
 
-<div x-data="navbar">
-  <nav class="bg-white border-gray-200 dark:bg-gray-900">
-    <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-      <a href="#" class="flex items-center space-x-3 rtl:space-x-reverse">
-        <img src="{% static 'images/logo.png' %}" class="h-8" alt="Flowbite Logo">
-        <span class="self-center text-2xl font-semibold whitespace-nowrap dark:text-white">MuzLogistics</span>
-      </a>s
-      <div class="flex md:order-2">
-        <button type="button" data-collapse-toggle="navbar-search" aria-controls="navbar-search" aria-expanded="false"
-          class="md:hidden text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5 me-1">
-          <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
-          </svg>
-          <span class="sr-only">Search</span>
-        </button>
-        <div class="relative hidden md:block">
-          <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-            <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-              fill="none" viewBox="0 0 20 20">
-              <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
+      <!-- Desktop Navigation Links -->
+      <ul class="hidden lg:flex items-center gap-1">
+        <template x-for="page in pages" :key="page.link">
+          <li>
+            <a :href="page.link"
+               :aria-current="isActive(page.link) ? 'page' : false"
+               :class="isActive(page.link)
+                 ? 'text-[#EA580C] bg-orange-50/90 font-semibold'
+                 : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100/80 font-medium'"
+               class="inline-flex items-center px-3.5 py-2 rounded-lg text-sm transition-colors duration-150">
+              <span x-text="page.name"></span>
+            </a>
+          </li>
+        </template>
+      </ul>
+
+      <!-- Desktop Quick Track & CTA -->
+      <div class="hidden md:flex items-center gap-2.5">
+        <form @submit.prevent="submitQuickTrack" class="relative" role="search" aria-label="Quick shipment tracking">
+          <label for="navbar-quick-track" class="sr-only">Enter tracking number</label>
+          <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-stone-400">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
             </svg>
-            <span class="sr-only">Search icon</span>
-          </div>
-          <input type="text" id="search-navbar"
-            class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            placeholder="Search...">
-        </div>
-        <button data-collapse-toggle="navbar-search" type="button"
-          class="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-          aria-controls="navbar-search" aria-expanded="false">
-          <span class="sr-only">Open main menu</span>
-          <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M1 1h15M1 7h15M1 13h15" />
-          </svg>
+          </span>
+          <input id="navbar-quick-track"
+                 type="search"
+                 x-model="quickTrack"
+                 placeholder="Track ID (e.g. AIR260...)"
+                 class="w-44 lg:w-52 h-10 pl-9 pr-3 text-sm font-mono bg-stone-100/90 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 placeholder:font-sans focus:bg-white focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200 transition-all" />
+        </form>
+        <a href="/shipment"
+           class="otg-btn-press inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold shadow-sm whitespace-nowrap">
+          Track Live
+        </a>
+      </div>
+
+      <!-- Mobile Menu Toggle (>= 44x44px touch target) -->
+      <button type="button"
+              @click="mobileOpen = !mobileOpen"
+              :aria-expanded="mobileOpen.toString()"
+              aria-controls="mobile-nav-drawer"
+              aria-label="Toggle navigation menu"
+              class="lg:hidden inline-flex items-center justify-center h-11 w-11 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 transition-colors">
+        <svg x-show="!mobileOpen" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg x-show="mobileOpen" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav-drawer"
+         x-show="mobileOpen"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 -translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 -translate-y-2"
+         class="lg:hidden pb-5 pt-2 border-t border-stone-200/80 space-y-3"
+         style="display: none;">
+      <form @submit.prevent="submitQuickTrack" class="flex gap-2" role="search" aria-label="Mobile quick shipment tracking">
+        <label for="mobile-quick-track" class="sr-only">Enter tracking number</label>
+        <input id="mobile-quick-track"
+               type="search"
+               x-model="quickTrack"
+               placeholder="Enter tracking number..."
+               class="flex-1 h-11 px-3.5 text-sm font-mono bg-white border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 placeholder:font-sans focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200" />
+        <button type="submit"
+                class="otg-btn-press h-11 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold">
+          Track
         </button>
-      </div>
-      <div class="items-center justify-between hidden w-full md:flex md:w-auto md:order-1" id="navbar-search">
-        <div class="relative mt-3 md:hidden">
-          <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-            <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-              fill="none" viewBox="0 0 20 20">
-              <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
-            </svg>
-          </div>
-          <input type="text" id="search-navbar"
-            class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            placeholder="Search...">
-        </div>
-        <div class="items-center justify-between hidden w-full md:flex md:w-auto md:order-1" id="navbar-sticky">
-          <ul
-            class="flex flex-col p-4 md:p-0 mt-4 font-medium border border-gray-100 rounded-lg bg-gray-50 md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-white dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-            <template x-for="page in pages" :key="page.name">
-              <li>
-                <a :href="page.link"
-                  class="block py-2 px-3 text-gray-900 rounded md:bg-transparent md:p-0 dark:text-white">
-                  <span x-text="page.name"></span>
-                </a>
-              </li>
-            </template>
-          </ul>
-        </div>
-      </div>
+      </form>
+
+      <ul class="flex flex-col gap-1">
+        <template x-for="page in pages" :key="page.link">
+          <li>
+            <a :href="page.link"
+               @click="mobileOpen = false"
+               :aria-current="isActive(page.link) ? 'page' : false"
+               :class="isActive(page.link)
+                 ? 'bg-orange-50 text-[#EA580C] font-semibold border-l-2 border-[#EA580C]'
+                 : 'text-stone-700 hover:bg-stone-100 font-medium'"
+               class="flex items-center min-h-[44px] px-3.5 rounded-lg text-base transition-colors">
+              <span x-text="page.name"></span>
+            </a>
+          </li>
+        </template>
+      </ul>
     </div>
   </nav>
-</div>
+</header>
 
-
-<!-- Load JavaScript -->
 <script defer src="{% static 'js/navbar.js' %}?v={{ timestamp }}"></script>

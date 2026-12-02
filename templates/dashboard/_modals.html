@@ -1,0 +1,338 @@
+<!-- =======================================================================
+     ENTERPRISE MODALS, TAX INVOICE/RECEIPT, DIALOGS & TOAST ALERTS
+     ======================================================================= -->
+
+<!-- 1. CREATE SHIPMENT MODAL -->
+<div x-show="showShipmentModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showShipmentModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-2xl rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900">Create Shipment &amp; Auto-Generate Invoice</h2>
+      <button type="button" @click="showShipmentModal = false" aria-label="Close" class="h-9 w-9 inline-flex items-center justify-center rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitNewShipment()" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Shipper</label>
+          <select x-model="newShipment.shipper_id" class="w-full h-10 px-3 rounded-lg border border-stone-300 mb-2">
+            <option value="">+ Create new shipper inline</option>
+            <template x-for="sh in shippers" :key="sh.id"><option :value="String(sh.id)" x-text="sh.name"></option></template>
+          </select>
+          <input x-show="!newShipment.shipper_id" type="text" x-model="newShipment.shipper_name" placeholder="New shipper name" class="w-full h-10 px-3 rounded-lg border border-stone-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Receiver</label>
+          <select x-model="newShipment.receiver_id" class="w-full h-10 px-3 rounded-lg border border-stone-300 mb-2">
+            <option value="">+ Create new receiver inline</option>
+            <template x-for="rc in receivers" :key="rc.id"><option :value="String(rc.id)" x-text="rc.name"></option></template>
+          </select>
+          <input x-show="!newShipment.receiver_id" type="text" x-model="newShipment.receiver_name" placeholder="New receiver name" class="w-full h-10 px-3 rounded-lg border border-stone-300" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="relative">
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Origin * <span x-show="newShipment.origin_lat" class="font-mono text-[10px] text-emerald-700" x-text="`(${newShipment.origin_lat}, ${newShipment.origin_lng})`"></span></label>
+          <input type="text" x-model="newShipment.origin" @input="newShipment.origin_lat=''; newShipment.origin_lng=''; searchGeo('origin', $event.target.value)" required placeholder="Search city, port, or address..." autocomplete="off" class="w-full h-10 px-3 rounded-lg border border-stone-300" />
+          <div x-show="geoSuggestions.origin.length > 0" class="absolute z-20 mt-1 w-full rounded-xl bg-white border border-stone-200 shadow-lg max-h-44 overflow-y-auto divide-y divide-stone-100">
+            <template x-for="item in geoSuggestions.origin" :key="item.label + item.lat">
+              <button type="button" @click="pickGeo('origin', item)" class="w-full text-left px-3 py-2 hover:bg-orange-50 text-xs">
+                <p class="font-semibold text-stone-900 truncate" x-text="item.label"></p>
+                <p class="font-mono text-[10px] text-stone-400" x-text="`${item.lat}, ${item.lng}`"></p>
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="relative">
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Destination * <span x-show="newShipment.destination_lat" class="font-mono text-[10px] text-emerald-700" x-text="`(${newShipment.destination_lat}, ${newShipment.destination_lng})`"></span></label>
+          <input type="text" x-model="newShipment.destination" @input="newShipment.destination_lat=''; newShipment.destination_lng=''; searchGeo('destination', $event.target.value)" required placeholder="Search destination address..." autocomplete="off" class="w-full h-10 px-3 rounded-lg border border-stone-300" />
+          <div x-show="geoSuggestions.destination.length > 0" class="absolute z-20 mt-1 w-full rounded-xl bg-white border border-stone-200 shadow-lg max-h-44 overflow-y-auto divide-y divide-stone-100">
+            <template x-for="item in geoSuggestions.destination" :key="item.label + item.lat">
+              <button type="button" @click="pickGeo('destination', item)" class="w-full text-left px-3 py-2 hover:bg-orange-50 text-xs">
+                <p class="font-semibold text-stone-900 truncate" x-text="item.label"></p>
+                <p class="font-mono text-[10px] text-stone-400" x-text="`${item.lat}, ${item.lng}`"></p>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Cargo Description *</label><input type="text" x-model="newShipment.product" required placeholder="Precision optical sensors, 2 sealed crates" class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Mode</label><select x-model="newShipment.shipment_mode" class="w-full h-10 px-2.5 rounded-lg border border-stone-300"><option value="AIR">Air</option><option value="LAND">Land</option><option value="SEA">Sea</option></select></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Payment</label><select x-model="newShipment.payment_mode" class="w-full h-10 px-2.5 rounded-lg border border-stone-300"><option value="ONLINE">Online</option><option value="CASH">Cash</option></select></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Weight (kg)</label><input type="number" step="0.1" min="0.1" x-model="newShipment.weight" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1" x-text="`Base Freight (${currency})`"></label><input type="number" step="0.01" min="0" x-model="newShipment.total_freight" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-3 border-t border-stone-200">
+        <button type="button" @click="showShipmentModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Create Shipment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 2. LOG CHECKPOINT MODAL -->
+<div x-show="showCheckpointModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showCheckpointModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <div><h2 class="font-display text-lg font-bold text-stone-900">Log Transit Checkpoint</h2><p class="font-mono text-xs text-[#EA580C]" x-text="checkpointTarget?.tracking_number"></p></div>
+      <button type="button" @click="showCheckpointModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitCheckpoint()" class="p-6 space-y-4 text-sm">
+      <div class="relative">
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-semibold text-stone-700">Checkpoint Location *</label>
+          <button type="button" @click="captureDeviceGpsForCheckpoint()" class="text-[11px] font-mono font-semibold text-[#EA580C] hover:underline">Use Device GPS</button>
+        </div>
+        <input type="text" x-model="checkpointForm.location" @input="searchGeo('checkpoint', $event.target.value)" required autocomplete="off" placeholder="Search city, terminal, or street..." class="w-full h-10 px-3 rounded-lg border border-stone-300" />
+        <div x-show="geoSuggestions.checkpoint.length > 0" class="absolute z-20 mt-1 w-full rounded-xl bg-white border border-stone-200 shadow-lg max-h-40 overflow-y-auto divide-y divide-stone-100">
+          <template x-for="item in geoSuggestions.checkpoint" :key="item.label + item.lat">
+            <button type="button" @click="pickGeo('checkpoint', item)" class="w-full text-left px-3 py-2 hover:bg-orange-50 text-xs">
+              <p class="font-semibold text-stone-900 truncate" x-text="item.label"></p>
+              <p class="font-mono text-[10px] text-stone-400" x-text="`${item.lat}, ${item.lng}`"></p>
+            </button>
+          </template>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Latitude (exact GPS)</label><input type="number" step="0.000001" x-model="checkpointForm.latitude" placeholder="Auto-geocoded" class="w-full h-9 px-3 rounded-lg border border-stone-300 font-mono text-xs" /></div>
+        <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Longitude (exact GPS)</label><input type="number" step="0.000001" x-model="checkpointForm.longitude" placeholder="Auto-geocoded" class="w-full h-9 px-3 rounded-lg border border-stone-300 font-mono text-xs" /></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Status</label><select x-model="checkpointForm.status" class="w-full h-10 px-3 rounded-lg border border-stone-300"><option value="PENDING">Pending</option><option value="ENROUTE">Enroute</option><option value="DELIVERED">Delivered (Locks Record)</option></select></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Operator Remarks</label><textarea rows="3" x-model="checkpointForm.remarks" class="w-full p-3 rounded-lg border border-stone-300"></textarea></div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showCheckpointModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Record Checkpoint</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. PRINTABLE TAX INVOICE & WAYBILL RECEIPT MODAL -->
+<div x-show="showReceiptModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showReceiptModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-xl rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div id="otg-printable-receipt" class="p-6 sm:p-8 space-y-5 bg-white">
+      <div class="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#EA580C]">
+            <svg class="h-5 w-5" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" /><path d="M23.5 12.5L29 17.5L23.5 22.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /><circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" /></svg>
+          </span>
+          <div>
+            <h2 class="font-display text-lg font-extrabold text-stone-900" x-text="siteConfig.brand_name || 'On the Go'"></h2>
+            <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Tax Invoice &amp; Freight Waybill</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="font-mono text-sm font-bold text-stone-900" x-text="receiptInvoice?.invoice_number || receiptShipment?.carrier_reference_no"></p>
+          <p class="font-mono text-xs text-[#EA580C]" x-text="receiptShipment?.tracking_number"></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 text-xs">
+        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-0.5"><p class="font-mono uppercase text-stone-400">Shipper</p><p class="font-semibold text-stone-900 text-sm" x-text="receiptShipment?.shipper_name || receiptInvoice?.shipper_name"></p><p class="text-stone-600" x-text="receiptShipment?.origin"></p></div>
+        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-0.5"><p class="font-mono uppercase text-stone-400">Receiver</p><p class="font-semibold text-stone-900 text-sm" x-text="receiptShipment?.receiver_name || receiptInvoice?.receiver_name"></p><p class="text-stone-600" x-text="receiptShipment?.destination"></p></div>
+      </div>
+
+      <dl class="divide-y divide-stone-200 border-t border-b border-stone-200 text-sm">
+        <div class="py-2 flex justify-between"><dt class="text-stone-500">Base Freight Subtotal</dt><dd class="font-mono font-semibold tabular-nums" x-text="formatMoney(receiptInvoice ? receiptInvoice.subtotal : receiptShipment?.total_freight)"></dd></div>
+        <template x-if="receiptInvoice">
+          <div class="py-2 flex justify-between"><dt class="text-stone-500">Fuel Surcharge</dt><dd class="font-mono tabular-nums" x-text="formatMoney(receiptInvoice.fuel_surcharge)"></dd></div>
+        </template>
+        <template x-if="receiptInvoice">
+          <div class="py-2 flex justify-between"><dt class="text-stone-500">Tax / VAT</dt><dd class="font-mono tabular-nums" x-text="formatMoney(receiptInvoice.tax_amount)"></dd></div>
+        </template>
+        <div class="py-2.5 flex justify-between text-base"><dt class="font-bold text-stone-900">Invoice Total</dt><dd class="font-mono font-extrabold text-stone-900 tabular-nums" x-text="formatMoney(receiptInvoice ? receiptInvoice.total_amount : receiptShipment?.total_freight)"></dd></div>
+        <template x-if="receiptInvoice">
+          <div class="py-2 flex justify-between"><dt class="text-stone-500">Amount Paid / Balance</dt><dd class="font-mono font-semibold tabular-nums" :class="receiptInvoice.balance_due > 0 ? 'text-amber-700' : 'text-emerald-700'" x-text="`${formatMoney(receiptInvoice.amount_paid)} paid · ${formatMoney(receiptInvoice.balance_due)} due`"></dd></div>
+        </template>
+      </dl>
+
+      <p class="text-[11px] text-stone-500 text-center" x-text="`${siteConfig.contact_email || 'dispatch@onthego-logistics.com'} · ${siteConfig.hub_address || 'On the Go Cargo Terminal'}`"></p>
+    </div>
+
+    <div class="px-6 py-4 border-t border-stone-200 bg-stone-50 flex justify-end gap-2.5">
+      <button type="button" @click="showReceiptModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Close</button>
+      <button type="button" @click="printReceipt()" class="h-10 px-5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. RECORD INVOICE PAYMENT MODAL -->
+<div x-show="showPaymentModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showPaymentModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <div><h2 class="font-display text-lg font-bold text-stone-900">Record Invoice Payment</h2><p class="font-mono text-xs text-[#EA580C]" x-text="paymentTarget?.invoice_number"></p></div>
+      <button type="button" @click="showPaymentModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitPayment()" class="p-6 space-y-4 text-sm">
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1" x-text="`Payment Amount (${currency})`"></label><input type="number" step="0.01" min="0.01" x-model="paymentForm.amount" required class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Payment Method</label><select x-model="paymentForm.payment_method" class="w-full h-10 px-3 rounded-lg border border-stone-300"><option value="ONLINE">Online / Card</option><option value="BANK_TRANSFER">Bank Transfer</option><option value="CASH">Cash Collection</option></select></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Reference / Notes</label><input type="text" x-model="paymentForm.notes" placeholder="Bank ref # or receipt note" class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showPaymentModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Confirm Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 5. LOG OPERATING EXPENSE MODAL -->
+<div x-show="showExpenseModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showExpenseModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900">Log Operating Expense</h2>
+      <button type="button" @click="showExpenseModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitExpense()" class="p-6 space-y-4 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Category</label>
+          <select x-model="expenseForm.category" class="w-full h-10 px-2.5 rounded-lg border border-stone-300">
+            <option value="FUEL">Fuel &amp; Energy</option>
+            <option value="MAINTENANCE">Fleet Maintenance</option>
+            <option value="CUSTOMS">Customs &amp; Duties</option>
+            <option value="PORT_FEE">Port &amp; Terminal</option>
+            <option value="PAYROLL">Driver Allowance</option>
+            <option value="INSURANCE">Insurance</option>
+            <option value="HUB_OPS">Hub Operations</option>
+          </select>
+        </div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1" x-text="`Amount (${currency}) *`"></label><input type="number" step="0.01" min="0.01" x-model="expenseForm.amount" required class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Vendor / Payee *</label><input type="text" x-model="expenseForm.vendor" required placeholder="e.g. TotalEnergies Depot / Port Authority" class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Assigned Fleet Unit (optional)</label>
+        <select x-model="expenseForm.vehicle_id" class="w-full h-10 px-3 rounded-lg border border-stone-300">
+          <option value="">General Operations</option>
+          <template x-for="v in vehicles" :key="v.id"><option :value="String(v.id)" x-text="`${v.unit_code} (${v.vehicle_type})`"></option></template>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showExpenseModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Save Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 6. ADD FLEET VEHICLE MODAL -->
+<div x-show="showVehicleModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showVehicleModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900">Register Fleet Unit</h2>
+      <button type="button" @click="showVehicleModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitVehicle()" class="p-6 space-y-4 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Unit Code *</label><input type="text" x-model="vehicleForm.unit_code" required placeholder="OTG-TRK-210" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Mode</label><select x-model="vehicleForm.mode" class="w-full h-10 px-2.5 rounded-lg border border-stone-300"><option value="LAND">Land</option><option value="AIR">Air</option><option value="SEA">Sea</option></select></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Vehicle / Asset Type *</label><input type="text" x-model="vehicleForm.vehicle_type" required placeholder="12-Ton Box Truck" class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Capacity (kg)</label><input type="number" x-model="vehicleForm.capacity_kg" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Plate / Tail #</label><input type="text" x-model="vehicleForm.registration_no" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      </div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Assigned Corridor</label><input type="text" x-model="vehicleForm.assigned_corridor" placeholder="Lagos → Abuja Express" class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showVehicleModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Add Fleet Unit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 7. REGISTER DRIVER MODAL -->
+<div x-show="showDriverModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showDriverModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900">Register Fleet Driver</h2>
+      <button type="button" @click="showDriverModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitDriver()" class="p-6 space-y-4 text-sm">
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Full Name *</label><input type="text" x-model="driverForm.full_name" required class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">Phone *</label><input type="tel" x-model="driverForm.phone" required class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+        <div><label class="block text-xs font-semibold text-stone-700 mb-1">License ID *</label><input type="text" x-model="driverForm.license_number" required class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Assigned Vehicle</label>
+        <select x-model="driverForm.vehicle_id" class="w-full h-10 px-3 rounded-lg border border-stone-300">
+          <option value="">Unassigned</option>
+          <template x-for="v in vehicles" :key="v.id"><option :value="String(v.id)" x-text="`${v.unit_code} · ${v.vehicle_type}`"></option></template>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showDriverModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Register Driver</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 8. ADD SHIPPER / RECEIVER MODAL -->
+<div x-show="showAccountModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showAccountModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900" x-text="newAccount.type === 'receiver' ? 'Add Receiver Profile' : 'Add Shipper Profile'"></h2>
+      <button type="button" @click="showAccountModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitNewAccount()" class="p-6 space-y-4 text-sm">
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Full Name / Company *</label><input type="text" x-model="newAccount.name" required class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Phone *</label><input type="tel" x-model="newAccount.phone" required class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Address *</label><textarea rows="3" x-model="newAccount.address" required class="w-full p-3 rounded-lg border border-stone-300"></textarea></div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showAccountModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 9. ADD / EDIT FAQ MODAL -->
+<div x-show="showFaqModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div @click="showFaqModal = false" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+      <h2 class="font-display text-lg font-bold text-stone-900" x-text="faqForm.id ? 'Edit FAQ' : 'Add Consumer FAQ'"></h2>
+      <button type="button" @click="showFaqModal = false" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-200">&times;</button>
+    </div>
+    <form @submit.prevent="submitFaq()" class="p-6 space-y-4 text-sm">
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Question *</label><input type="text" x-model="faqForm.title" required class="w-full h-10 px-3 rounded-lg border border-stone-300" /></div>
+      <div><label class="block text-xs font-semibold text-stone-700 mb-1">Answer *</label><textarea rows="4" x-model="faqForm.description" required class="w-full p-3 rounded-lg border border-stone-300"></textarea></div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-stone-200">
+        <button type="button" @click="showFaqModal = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="submit" :disabled="saving" class="h-10 px-5 rounded-lg bg-[#EA580C] text-white text-xs font-semibold">Publish FAQ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 10. DESTRUCTIVE ACTION CONFIRMATION DIALOG -->
+<div x-show="confirmDialog.open" x-cloak role="alertdialog" aria-modal="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div @click="confirmDialog.open = false" class="fixed inset-0 bg-stone-950/70 backdrop-blur-xs"></div>
+  <div class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl p-6 space-y-4">
+    <h2 class="font-display text-lg font-bold text-stone-900" x-text="confirmDialog.title"></h2>
+    <p class="text-sm text-stone-600 leading-relaxed" x-text="confirmDialog.message"></p>
+    <div class="flex justify-end gap-2.5 pt-2">
+      <button type="button" @click="confirmDialog.open = false" class="h-10 px-4 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold">Cancel</button>
+      <button type="button" @click="confirmDialog.onConfirm && confirmDialog.onConfirm()" class="h-10 px-4 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold" x-text="confirmDialog.confirmLabel"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 11. ACCESSIBLE TOAST STACK -->
+<div aria-live="polite" aria-atomic="true" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none">
+  <template x-for="toast in toasts" :key="toast.id">
+    <div :class="toast.tone === 'error' ? 'bg-red-900 text-white border-red-700' : 'bg-[#1C1917] text-white border-stone-700'"
+         class="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm">
+      <span x-text="toast.message"></span>
+      <button type="button" @click="dismissToast(toast.id)" aria-label="Dismiss" class="text-stone-400 hover:text-white text-base leading-none">&times;</button>
+    </div>
+  </template>
+</div>

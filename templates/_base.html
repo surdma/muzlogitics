@@ -2,38 +2,59 @@
 {% load static %}
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MuzLogistics</title>
+    <meta name="description" content="{% block meta_description %}On the Go moves air, sea, and land freight with live fleet tracking, transparent rate estimates, and dedicated dispatch support.{% endblock %}">
+    <title>{% block title %}On the Go — Freight, Fleet &amp; Delivery Logistics{% endblock %}</title>
 
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/logo-icon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
+    <script>
+        document.documentElement.classList.add("otg-js");
+    </script>
 
     <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+
     {% compress css %}
         <link rel="stylesheet" href="{% static 'src/output.css' %}">
     {% endcompress %}
-
-
+    {% block extra_head %}{% endblock %}
 </head>
-<body class="flex flex-col w-full h-screen">
+<body class="min-h-dvh flex flex-col bg-[#FAFAF9] text-[#1C1917] antialiased selection:bg-orange-100 selection:text-orange-900">
 
-    <c-navbar/>
+    <!-- Keyboard Accessibility Skip Link -->
+    <a href="#main-content"
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#EA580C] focus:text-white focus:font-semibold focus:shadow-lg">
+        Skip to main content
+    </a>
 
-    <div class="flex-1">
+    {% if site_config.announcement_enabled and site_config.announcement_text %}
+    <div role="region" aria-label="Service announcement" class="w-full bg-[#141312] text-stone-100 border-b border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center gap-2 text-xs sm:text-sm">
+            <span class="inline-block h-2 w-2 rounded-full bg-[#EA580C] shrink-0"></span>
+            <p class="font-medium text-center">{{ site_config.announcement_text }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <script id="otg-site-pricing" type="application/json">{{ site_pricing_json|safe|default:"{}" }}</script>
+
+    <c-navbar />
+
+    <main id="main-content" tabindex="-1" class="flex-1 outline-none">
         {% block content %}
         {% endblock content %}
-    </div>
+    </main>
 
-   <c-footer />
-    
-    
+    <c-footer />
+
     <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-   
     <script src="{% static 'js/index.js' %}?v={{ timestamp }}"></script>
-  
 </body>
 </html>

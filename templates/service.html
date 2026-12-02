@@ -1,13 +1,269 @@
-{% extends "_base.html" %} 
+{% extends "_base.html" %}
 
+{% block title %}Freight &amp; Fleet Services — On the Go{% endblock %}
+{% block meta_description %}Explore On the Go air freight, sea freight, land fleet dispatch, fragile handling, and commercial warehousing services.{% endblock %}
 
 {% block content %}
+<div x-data="{
+       activeFilter: 'ALL',
+       services: [
+         {
+           id: 'air-express',
+           category: 'AIR',
+           badge: 'AIR · 1–3 Days',
+           title: 'Priority Air Freight',
+           summary: 'Scheduled commercial airlift for urgent documents, medical devices, and high-value spare parts with direct airport-to-door transfers.',
+           payload: '0.5 kg – 2,500 kg',
+           prefix: 'AIR',
+           image: 'https://www.ronishlogistics.com/wp-content/uploads/2023/09/Airfreight-delivery-services.jpg',
+           specs: [
+             'Priority airline bay allocation on major commercial corridors',
+             'Auto-assigned AIR tracking code with pre-arrival customs filing',
+             'Timestamped scan checkpoints at origin, tarmac, and receiver door'
+           ]
+         },
+         {
+           id: 'sea-freight',
+           category: 'SEA',
+           badge: 'SEA · 10–28 Days',
+           title: 'Container & Consolidated Sea Freight',
+           summary: 'Full-container (FCL) and less-than-container (LCL) ocean lanes for palletized wholesale stock, raw materials, and heavy machinery.',
+           payload: '500 kg – 26,000 kg',
+           prefix: 'SEA',
+           image: 'https://www.cevalogistics.com/_ipx/f_jpeg&s_5120x5840/images-spx/ratio_088_x_large_picture/Logistics-16_9.large_.medium_quality.jpg',
+           specs: [
+             'Bill of lading coordination and verified container seal logs',
+             'Port drayage and bonded warehouse staging at destination',
+             'Auto-assigned SEA tracking code linked to vessel schedule'
+           ]
+         },
+         {
+           id: 'land-fleet',
+           category: 'LAND',
+           badge: 'LAND · Same-Day – 5 Days',
+           title: 'Regional Trucking & Fleet Dispatch',
+           summary: 'Dedicated vans, box trucks, and interstate line-haul vehicles for warehouse replenishment, retail drops, and scheduled B2B runs.',
+           payload: '1 kg – 18,000 kg',
+           prefix: 'LAN',
+           image: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1200&q=80',
+           specs: [
+             'Auto-assigned LAN tracking code with live route check-ins',
+             'Multi-stop urban courier loops and dedicated full-truckload lanes',
+             'Signed proof of delivery locked automatically on completion'
+           ]
+         },
+         {
+           id: 'fragile-care',
+           category: 'SPECIALIZED',
+           badge: 'SPECIALIZED · Custom Crating',
+           title: 'Fragile & High-Value Handling',
+           summary: 'Shock-monitored packaging, reinforced wood or foam crating, and isolated vehicle bays for laboratory gear, glass, and electronics.',
+           payload: 'Up to 1,200 kg',
+           prefix: 'AIR / LAN',
+           image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
+           specs: [
+             'Tilt and impact indicator seals applied at pickup',
+             'Optional full declared-value cargo insurance coverage',
+             'Dedicated single-custody handover with photo confirmation'
+           ]
+         },
+         {
+           id: 'customs-brokerage',
+           category: 'SPECIALIZED',
+           badge: 'SPECIALIZED · Compliance',
+           title: 'Customs Clearance & Documentation',
+           summary: 'Commercial invoice verification, HS tariff classification, and duty settlement so cross-border freight clears port gates without holdbacks.',
+           payload: 'All freight tiers',
+           prefix: 'AIR / SEA',
+           image: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80',
+           specs: [
+             'Pre-departure document audit for commercial and personal cargo',
+             'Direct liaison with customs authorities and bonded terminals',
+             'Clear duty and fee receipts attached to the shipment record'
+           ]
+         },
+         {
+           id: 'warehouse-fulfillment',
+           category: 'LAND',
+           badge: 'LAND · Hub Staging',
+           title: 'Hub Consolidation & Last-Mile',
+           summary: 'Short-term pallet staging, multi-vendor parcel consolidation, and scheduled doorstep dispatch from On the Go regional hubs.',
+           payload: 'Single parcel to 40 pallets',
+           prefix: 'LAN',
+           image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1200&q=80',
+           specs: [
+             'Combine multiple supplier boxes into one lower-cost consignment',
+             'Daily manifest exports (CSV) for inventory and finance teams',
+             'Same-day metro dispatch cutoffs for e-commerce and retail'
+           ]
+         }
+       ],
+       get filteredServices() {
+         if (this.activeFilter === 'ALL') return this.services;
+         return this.services.filter(s => s.category === this.activeFilter);
+       }
+     }">
 
-<div class="flex flex-col">
+  <!-- Dark Mirror Page Header -->
+  <section class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+    <div class="absolute inset-0 bg-cover bg-center opacity-20"
+         style="background-image: url('https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1800&q=80');"
+         aria-hidden="true"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-[#141312]/80 via-[#141312]/90 to-[#141312]" aria-hidden="true"></div>
 
-    <p>Our Service</p>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <div class="max-w-3xl space-y-5">
+        <p class="otg-animate-enter text-xs font-mono uppercase tracking-[0.16em] text-[#FB923C] font-semibold">
+          On the Go · Service Catalog
+        </p>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Freight lanes built for</span></span>
+          <span class="otg-text-mask"><span class="otg-text-reveal otg-delay-1 text-stone-300">predictable handover.</span></span>
+        </h1>
+        <p class="otg-animate-enter otg-delay-2 text-base sm:text-lg text-stone-300 leading-relaxed max-w-2xl">
+          Choose air, sea, or land transport based on transit speed and payload size. Every service includes an auto-generated tracking code, live milestone scans, and a locked delivery record.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filterable Services Grid -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
+      <div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Filter by Freight Mode</h2>
+        <p class="text-sm text-stone-600 mt-1">Select a lane to inspect payload limits and handling standards.</p>
+      </div>
+
+      <div role="tablist" aria-label="Filter services by freight mode" class="flex flex-wrap gap-2">
+        <template x-for="tab in [
+          { id: 'ALL', label: 'All Services' },
+          { id: 'AIR', label: 'Air Freight' },
+          { id: 'SEA', label: 'Sea Freight' },
+          { id: 'LAND', label: 'Land Fleet' },
+          { id: 'SPECIALIZED', label: 'Specialized' }
+        ]" :key="tab.id">
+          <button type="button"
+                  role="tab"
+                  :aria-selected="(activeFilter === tab.id).toString()"
+                  @click="activeFilter = tab.id"
+                  :class="activeFilter === tab.id
+                    ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-sm'
+                    : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'"
+                  class="otg-btn-press min-h-[44px] px-4 rounded-lg border text-sm font-semibold transition-colors">
+            <span x-text="tab.label"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <template x-for="service in filteredServices" :key="service.id">
+        <article class="otg-card-interactive flex flex-col justify-between rounded-2xl bg-white border border-stone-200 hover:border-orange-300 overflow-hidden shadow-xs">
+          <div>
+            <div class="relative aspect-[16/10] bg-stone-900 overflow-hidden">
+              <img :src="service.image"
+                   :alt="`${service.title} by On the Go`"
+                   loading="lazy"
+                   class="h-full w-full object-cover transition-transform duration-500 hover:scale-105" />
+              <div class="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent" aria-hidden="true"></div>
+              <span x-text="service.badge"
+                    class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-stone-950/80 text-white backdrop-blur-md border border-white/15"></span>
+            </div>
+
+            <div class="p-6 space-y-3">
+              <h3 x-text="service.title" class="font-display text-xl font-bold text-stone-900"></h3>
+              <p x-text="service.summary" class="text-sm text-stone-600 leading-relaxed"></p>
+
+              <dl class="grid grid-cols-2 gap-3 pt-3 border-t border-stone-100 text-xs">
+                <div>
+                  <dt class="font-mono uppercase tracking-wider text-stone-400">Payload</dt>
+                  <dd x-text="service.payload" class="mt-0.5 font-mono font-semibold text-stone-800 tabular-nums"></dd>
+                </div>
+                <div>
+                  <dt class="font-mono uppercase tracking-wider text-stone-400">Tracking Prefix</dt>
+                  <dd x-text="service.prefix" class="mt-0.5 font-mono font-semibold text-[#EA580C]"></dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="px-6 pb-6 pt-2 flex gap-2.5">
+            <button type="button"
+                    @click="$dispatch('otg-open-modal', {
+                      badge: service.badge,
+                      title: service.title,
+                      summary: service.summary,
+                      specs: service.specs,
+                      ctaLabel: 'Request Dispatch',
+                      ctaHref: '/contact'
+                    })"
+                    class="otg-btn-press flex-1 min-h-[44px] px-4 rounded-lg bg-stone-100 hover:bg-[#EA580C] text-stone-900 hover:text-white text-sm font-semibold transition-colors">
+              Service Specs
+            </button>
+            <a href="/contact"
+               class="otg-btn-press inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-sm font-semibold">
+              Book
+            </a>
+          </div>
+        </article>
+      </template>
+    </div>
+  </section>
+
+  <!-- Mode Comparison Matrix -->
+  <section class="otg-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+    <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
+      <div class="p-6 sm:p-8 border-b border-stone-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Lane Comparison</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900 mt-1">Choose the right mode for your schedule</h2>
+        </div>
+        <a href="/#rate-and-track" class="text-sm font-semibold text-[#EA580C] hover:underline">
+          Open Rate Calculator &rarr;
+        </a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr class="bg-stone-50 border-b border-stone-200 text-xs font-mono uppercase tracking-wider text-stone-500">
+              <th scope="col" class="py-4 px-6 font-semibold">Freight Mode</th>
+              <th scope="col" class="py-4 px-6 font-semibold">Typical Transit</th>
+              <th scope="col" class="py-4 px-6 font-semibold">Best Payload</th>
+              <th scope="col" class="py-4 px-6 font-semibold">ID Prefix</th>
+              <th scope="col" class="py-4 px-6 font-semibold">Billing Basis</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-200 text-sm text-stone-700">
+            <tr class="hover:bg-stone-50/70 transition-colors">
+              <th scope="row" class="py-4 px-6 font-display font-bold text-stone-900">Air Freight</th>
+              <td class="py-4 px-6 font-mono tabular-nums">1–3 business days</td>
+              <td class="py-4 px-6">Urgent cartons, electronics, documents</td>
+              <td class="py-4 px-6"><span class="px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] font-mono text-xs font-semibold">AIR</span></td>
+              <td class="py-4 px-6">Actual vs volumetric weight (kg)</td>
+            </tr>
+            <tr class="hover:bg-stone-50/70 transition-colors">
+              <th scope="row" class="py-4 px-6 font-display font-bold text-stone-900">Sea Freight</th>
+              <td class="py-4 px-6 font-mono tabular-nums">10–28 business days</td>
+              <td class="py-4 px-6">Pallets, machinery, wholesale inventory</td>
+              <td class="py-4 px-6"><span class="px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] font-mono text-xs font-semibold">SEA</span></td>
+              <td class="py-4 px-6">Cubic meter (LCL) or container (FCL)</td>
+            </tr>
+            <tr class="hover:bg-stone-50/70 transition-colors">
+              <th scope="row" class="py-4 px-6 font-display font-bold text-stone-900">Land Fleet</th>
+              <td class="py-4 px-6 font-mono tabular-nums">Same-day – 5 days</td>
+              <td class="py-4 px-6">Regional stock, retail drops, doorstep parcels</td>
+              <td class="py-4 px-6"><span class="px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] font-mono text-xs font-semibold">LAN</span></td>
+              <td class="py-4 px-6">Distance zone + weight tier</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
 </div>
 
 <c-modal title="Service Detail" />
-
 {% endblock %}

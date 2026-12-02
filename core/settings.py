@@ -34,14 +34,6 @@ ALLOWED_HOSTS = [
 
 
 INSTALLED_APPS = [
-    "unfold",  # before django.contrib.admin
-    "unfold.contrib.filters",  # optional, if special filters are needed
-    "unfold.contrib.forms",  # optional, if special form elements are needed
-    "unfold.contrib.inlines",  # optional, if special inlines are needed
-    "unfold.contrib.import_export",  # optional, if django-import-export package is used
-    "unfold.contrib.guardian",  # optional, if django-guardian package is used
-    "unfold.contrib.simple_history",  # optional, if django-simple-history package is used
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -49,9 +41,13 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django_cotton",
     "logistic",
-    # "django_browser_reload",
     "compressor",
 ]
+
+LOGIN_URL = "/dashboard/login/"
+LOGIN_REDIRECT_URL = "/dashboard/"
+
+MAPBOX_ACCESS_TOKEN = config("MAPBOX_ACCESS_TOKEN", default="").strip()
 
 ALLOWED_HOSTS = ["*"]
 
@@ -80,6 +76,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "logistic.context_processors.site_config",
             ],
         },
     },
@@ -150,9 +147,9 @@ WHITENOISE_USE_FINDERS = IS_VERCEL or DEBUG
 
 
 UNFOLD = {
-    "SITE_TITLE": "MuzLogistics",
-    "SITE_HEADER": "MuzLogistics",
-    "SITE_SUBHEADER": "OTG",
+    "SITE_TITLE": "On the Go",
+    "SITE_HEADER": "On the Go",
+    "SITE_SUBHEADER": "OTG Fleet & Logistics",
     "SITE_DROPDOWN": [
         {
             "icon": "diamond",
@@ -163,16 +160,16 @@ UNFOLD = {
     ],
     "SITE_URL": "/",
     "SITE_ICON": lambda request: static(
-        "images/logo.png"
+        "images/logo-icon.svg"
     ),  # both modes, optimise for 32px height
-    # "SITE_LOGO": lambda request: static("images/logo.png"),  # both modes, optimise for 32px height
+    # "SITE_LOGO": lambda request: static("images/logo.svg"),  # both modes, optimise for 32px height
     "SITE_SYMBOL": "speed",  # symbol from icon set
     "SITE_FAVICONS": [
         {
             "rel": "icon",
             "sizes": "32x32",
             "type": "image/svg+xml",
-            "href": lambda request: static("images/logo.png"),
+            "href": lambda request: static("images/logo-icon.svg"),
         },
     ],
     "SHOW_HISTORY": True,  # show/hide "History" button, default: True
@@ -206,17 +203,17 @@ UNFOLD = {
             "950": "3 7 18",
         },
         "primary": {
-            "50": "250 245 255",
-            "100": "243 232 255",
-            "200": "233 213 255",
-            "300": "216 180 254",
-            "400": "192 132 252",
-            "500": "168 85 247",
-            "600": "147 51 234",
-            "700": "126 34 206",
-            "800": "107 33 168",
-            "900": "88 28 135",
-            "950": "59 7 100",
+            "50": "255 247 237",
+            "100": "255 237 213",
+            "200": "254 215 170",
+            "300": "253 186 116",
+            "400": "251 146 60",
+            "500": "249 115 22",
+            "600": "234 88 12",
+            "700": "194 65 12",
+            "800": "154 52 18",
+            "900": "124 45 18",
+            "950": "67 20 7",
         },
         "font": {
             "subtle-light": "var(--color-base-500)",  # text-base-500
@@ -252,13 +249,18 @@ UNFOLD = {
                     #     "permission": lambda request: request.user.is_superuser,
                     # },
                     {
+                        "title": "Command Console",
+                        "icon": "dashboard",
+                        "link": "/dashboard/",
+                    },
+                    {
                         "title": "Shipments",
                         "icon": "local_shipping",
                         "link": "/admin/logistic/shipment/",
                     },
                     {
                         "title": "Shipment History",
-                        "icon": "local_shipping",
+                        "icon": "history",
                         "link": "/admin/logistic/shipmenthistory/",
                     },
                     {
@@ -273,8 +275,13 @@ UNFOLD = {
                     },
                     {
                         "title": "FAQ",
-                        # "icon": "questions",
+                        "icon": "help",
                         "link": "/admin/logistic/faq/",
+                    },
+                    {
+                        "title": "Site & Storefront CMS",
+                        "icon": "tune",
+                        "link": "/admin/logistic/siteconfiguration/",
                     },
                 ],
             },

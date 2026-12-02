@@ -1,17 +1,91 @@
-{% extends "_base.html" %} 
+{% extends "_base.html" %}
 
+{% block title %}About On the Go — Fleet &amp; Freight Operations{% endblock %}
+{% block meta_description %}Learn how On the Go runs transparent air, sea, and land freight operations with locked delivery records and dedicated fleet dispatch.{% endblock %}
 
 {% block content %}
-
-<div class="flex flex-col">
-
-    <div class="flex flex-col  px-8 md:px-32">
-        <p>About Us</p>
+<div>
+  <!-- Dark Mirror Header -->
+  <section class="relative overflow-hidden bg-[#141312] text-white border-b border-stone-800">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#141312] via-[#1C1917] to-[#141312]" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <div class="max-w-3xl space-y-5">
+        <p class="otg-animate-enter text-xs font-mono uppercase tracking-[0.16em] text-[#FB923C] font-semibold">
+          About On the Go
+        </p>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]">
+          <span class="otg-text-mask"><span class="otg-text-reveal">Built for teams that</span></span>
+          <span class="otg-text-mask"><span class="otg-text-reveal otg-delay-1 text-stone-300">keep cargo moving.</span></span>
+        </h1>
+        <p class="otg-animate-enter otg-delay-2 text-base sm:text-lg text-stone-300 leading-relaxed max-w-2xl">
+          On the Go is a fleet and freight operations platform designed to give shippers, receivers, and dispatchers one clear record from pickup intake to signed delivery.
+        </p>
+      </div>
     </div>
+  </section>
 
-  
+  <!-- Mission & Operational Pillars -->
+  <section class="otg-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-5 space-y-4">
+        <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">How We Operate</p>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-stone-900 leading-tight">
+          Plain visibility at every transfer gate.
+        </h2>
+        <p class="text-base text-stone-600 leading-relaxed">
+          Most shipping delays are made worse by silence. When a pallet moves from a pickup van to a sorting hub or customs terminal, both the sender and the receiver should see the exact checkpoint, operator note, and updated delivery window.
+        </p>
+        <p class="text-base text-stone-600 leading-relaxed">
+          We structure every On the Go consignment around three rules: automatic tracking identification, verified checkpoint logging, and immutable delivery records once handover is complete.
+        </p>
+      </div>
+
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <article class="rounded-2xl bg-white border border-stone-200 p-6 space-y-2.5 shadow-xs">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] font-mono text-sm font-bold">01</span>
+          <h3 class="font-display text-lg font-bold text-stone-900">Unified Multi-Mode Ledger</h3>
+          <p class="text-sm text-stone-600 leading-relaxed">Air, sea, and land shipments follow one consistent tracking format so operations teams never juggle separate spreadsheets.</p>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-200 p-6 space-y-2.5 shadow-xs">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] font-mono text-sm font-bold">02</span>
+          <h3 class="font-display text-lg font-bold text-stone-900">Protected Delivery History</h3>
+          <p class="text-sm text-stone-600 leading-relaxed">Completed deliveries lock automatically so freight totals, package weights, and handover timestamps stay intact for audits.</p>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-200 p-6 space-y-2.5 shadow-xs">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] font-mono text-sm font-bold">03</span>
+          <h3 class="font-display text-lg font-bold text-stone-900">Direct Dispatch Support</h3>
+          <p class="text-sm text-stone-600 leading-relaxed">Commercial shippers get direct access to route coordinators for fragile crating, customs paperwork, and scheduled pickups.</p>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-200 p-6 space-y-2.5 shadow-xs">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#EA580C] font-mono text-sm font-bold">04</span>
+          <h3 class="font-display text-lg font-bold text-stone-900">Upfront Rate Clarity</h3>
+          <p class="text-sm text-stone-600 leading-relaxed">Customers estimate freight charges before booking, with clear line items for pickup, weight, fragile care, and insurance.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Band -->
+  <section class="otg-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+    <div class="otg-mirror-panel rounded-2xl p-8 sm:p-12 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="max-w-xl space-y-2">
+        <h2 class="font-display text-2xl sm:text-3xl font-bold">Ready to ship or check a live consignment?</h2>
+        <p class="text-sm sm:text-base text-stone-300">Track an active package in real time or reach our dispatch desk to schedule commercial pickups.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="/shipment" class="otg-btn-press inline-flex items-center justify-center h-12 px-6 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold shadow-sm">
+          Track Shipment
+        </a>
+        <a href="/contact" class="otg-btn-press inline-flex items-center justify-center h-12 px-6 rounded-lg bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold">
+          Contact Dispatch
+        </a>
+      </div>
+    </div>
+  </section>
 </div>
 
 <c-modal title="Service Detail" />
-
 {% endblock %}

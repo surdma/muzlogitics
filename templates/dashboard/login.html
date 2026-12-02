@@ -1,0 +1,107 @@
+{% load compress %}
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — {{ site_config.brand_name|default:"On the Go" }} Operations Console</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo-icon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  {% compress css %}
+    <link rel="stylesheet" href="{% static 'src/output.css' %}">
+  {% endcompress %}
+</head>
+<body class="min-h-dvh bg-[#141312] text-white flex flex-col justify-between antialiased selection:bg-orange-500/30 selection:text-orange-100">
+
+  <div class="fixed inset-0 opacity-[0.06] pointer-events-none"
+       style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 56px 56px;"
+       aria-hidden="true"></div>
+
+  <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md space-y-6">
+
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center space-y-3">
+        <a href="/" class="inline-flex items-center gap-2.5 group focus:outline-none rounded-lg">
+          <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#EA580C] shadow-lg shadow-orange-950/40">
+            <svg class="h-6 w-6" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <path d="M11 26.5C11 21.5 15 17.5 20.5 17.5H27.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+              <path d="M23.5 12.5L29 17.5L23.5 22.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="11" cy="26.5" r="2.75" fill="#FED7AA" />
+            </svg>
+          </span>
+          <div class="text-left leading-none">
+            <span class="block font-display text-xl font-extrabold text-white">{{ site_config.brand_name|default:"On the Go" }}</span>
+            <span class="block text-[10px] font-mono uppercase tracking-[0.16em] text-stone-400 mt-0.5">Enterprise Operations</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Glass Sign-In Card -->
+      <div x-data="{ showPw: false }" class="otg-glass-dark rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="space-y-1">
+          <h1 class="font-display text-2xl font-bold text-white">Operations Sign In</h1>
+          <p class="text-sm text-stone-400">Authorized dispatchers and fleet administrators only.</p>
+        </div>
+
+        {% if error %}
+        <div role="alert" class="rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-200">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'dashboard_login' %}" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next|default:'/dashboard/' }}">
+
+          <div>
+            <label for="login-username" class="block text-xs font-mono uppercase tracking-wider text-stone-300 mb-1.5">Username</label>
+            <input id="login-username"
+                   name="username"
+                   type="text"
+                   autocomplete="username"
+                   value="{{ username|default:'' }}"
+                   required
+                   placeholder="dispatch_admin"
+                   class="w-full h-11 px-3.5 rounded-lg bg-stone-900/90 border border-stone-700 text-white text-sm placeholder:text-stone-500 focus:border-[#EA580C] focus:ring-2 focus:ring-orange-500/30" />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-mono uppercase tracking-wider text-stone-300 mb-1.5">Password</label>
+            <div class="relative">
+              <input id="login-password"
+                     name="password"
+                     :type="showPw ? 'text' : 'password'"
+                     autocomplete="current-password"
+                     required
+                     placeholder="Enter your password"
+                     class="w-full h-11 pl-3.5 pr-16 rounded-lg bg-stone-900/90 border border-stone-700 text-white text-sm placeholder:text-stone-500 focus:border-[#EA580C] focus:ring-2 focus:ring-orange-500/30" />
+              <button type="button"
+                      @click="showPw = !showPw"
+                      class="absolute inset-y-0 right-0 px-3 text-xs font-mono text-stone-400 hover:text-white"
+                      x-text="showPw ? 'Hide' : 'Show'"></button>
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="otg-btn-press w-full h-12 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-sm shadow-lg shadow-orange-950/40">
+            Sign In to Command Console
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-white/10 flex items-center justify-between text-xs text-stone-400">
+          <a href="/" class="hover:text-white transition-colors">&larr; Back to Consumer Site</a>
+          <span class="font-mono text-stone-500">Staff RBAC Protected</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
