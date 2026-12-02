@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 from django.templatetags.static import static
@@ -141,8 +142,11 @@ STATICFILES_FINDERS = [
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
 COMPRESS_ROOT = BASE_DIR / "static"
-COMPRESS_ENABLED = True
+COMPRESS_ENABLED = not IS_VERCEL
+WHITENOISE_USE_FINDERS = IS_VERCEL or DEBUG
 
 
 UNFOLD = {
