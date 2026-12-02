@@ -19,13 +19,13 @@ dependencies = [
     "django-money (>=3.5.3,<4.0.0)",
     "psycopg2-binary (>=2.9.10,<3.0.0)",
     "gunicorn (>=23.0.0,<24.0.0)",
-    "whitenoise (>=6.9.0,<7.0.0)"
+    "whitenoise (>=6.9.0,<7.0.0)",
+    "python-decouple (>=3.8,<4.0)",
+    "python-dotenv (>=1.1.0,<2.0.0)"
 ]
 
+[tool.uv]
+package = false
+
 [tool.poetry]
-packages = [{include = "onthego", from = "."}]
-
-
-[build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+package-mode = false
