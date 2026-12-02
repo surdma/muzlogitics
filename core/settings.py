@@ -1,8 +1,6 @@
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 from django.templatetags.static import static
-from django.urls import reverse_lazy
-from django.utils.translation import gettext_lazy as _
 from decouple import config
 from dotenv import load_dotenv
 from .log_config import CUSTOM_LOGGER
@@ -154,7 +152,7 @@ UNFOLD = {
     "SITE_DROPDOWN": [
         {
             "icon": "diamond",
-            "title": _("View Site"),
+            "title": "View Site",
             "link": "/",
         },
         # ...
@@ -239,42 +237,40 @@ UNFOLD = {
         "show_all_applications": False,  # Dropdown with all applications and models
         "navigation": [
             {
-                "title": _("Navigation"),
+                "title": "Navigation",
                 "separator": True,  # Top border
                 "collapsible": False,  # Collapsible group of links
                 "items": [
                     # {
-                    #     "title": _("Dashboard"),
+                    #     "title": "Dashboard",
                     #     "icon": "dashboard",
-                    #     "link": reverse_lazy("admin:index"),
+                    #     "link": "/admin/",
                     #     "permission": lambda request: request.user.is_superuser,
                     # },
                     {
-                        "title": _("Shipments"),
+                        "title": "Shipments",
                         "icon": "local_shipping",
-                        "link": reverse_lazy("admin:logistic_shipment_changelist"),
+                        "link": "/admin/logistic/shipment/",
                     },
                     {
-                        "title": _("Shipment History"),
+                        "title": "Shipment History",
                         "icon": "local_shipping",
-                        "link": reverse_lazy(
-                            "admin:logistic_shipmenthistory_changelist"
-                        ),
+                        "link": "/admin/logistic/shipmenthistory/",
                     },
                     {
-                        "title": _("Shippers"),
+                        "title": "Shippers",
                         "icon": "person",
-                        "link": reverse_lazy("admin:logistic_shipper_changelist"),
+                        "link": "/admin/logistic/shipper/",
                     },
                     {
-                        "title": _("Receivers"),
+                        "title": "Receivers",
                         "icon": "people",
-                        "link": reverse_lazy("admin:logistic_receiver_changelist"),
+                        "link": "/admin/logistic/receiver/",
                     },
                     {
-                        "title": _("FAQ"),
+                        "title": "FAQ",
                         # "icon": "questions",
-                        "link": reverse_lazy("admin:logistic_faq_changelist"),
+                        "link": "/admin/logistic/faq/",
                     },
                 ],
             },
