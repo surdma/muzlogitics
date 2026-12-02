@@ -1,0 +1,694 @@
+{% load compress %}
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ shipment_obj.tracking_number }} — {{ site_config.brand_name|default:"On the Go" }}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo-icon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  {% compress css %}
+    <link rel="stylesheet" href="{% static 'src/output.css' %}">
+  {% endcompress %}
+  {% if mapbox_token %}
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+  {% else %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  {% endif %}
+  <script defer src="{% static 'js/otg-map.js' %}?v={{ timestamp }}"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    @media print {
+      body * { visibility: hidden; }
+      #otg-commercial-invoice, #otg-commercial-invoice * { visibility: visible; }
+      #otg-commercial-invoice { position: fixed; inset: 0; width: 100%; background: #ffffff; padding: 28px; }
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-white text-[#1C1917] antialiased selection:bg-orange-100 selection:text-orange-900">
+
+  <script id="otg-dossier-data" type="application/json">{{ dossier_json|safe }}</script>
+  <script id="otg-mapbox-env" type="application/json">{"token": "{{ mapbox_token|escapejs }}", "style": "{{ mapbox_style|escapejs }}"}</script>
+
+  <div x-data="{
+         shipment: {},
+         driver: null,
+         vehicle: null,
+         packages: [],
+         locationPoints: [],
+         invoice: {},
+         siteConfig: {},
+         mapboxEnv: { token: '', style: '' },
+         mapEngine: null,
+         mapStyle: 'dark',
+         mapViewMode: '3d',
+         trafficOn: false,
+         activeTab: 'gps',
+         saving: false,
+         toast: '',
+
+         // Focused Action Drawers & Modals
+         drawerKyc: false,
+         drawerInvoice: false,
+         modalContainer: false,
+         modalPkg: false,
+         modalGps: false,
+         modalCheckpoint: false,
+         showPayInline: false,
+
+         pkgForm: { piece_type: 'Crate', description: '', quantity: 1, length: 60, width: 45, height: 45, weight: 25, price: 45000 },
+         gpsForm: { location: '', lat: '', lng: '', speed_kmh: 72 },
+         cpForm: { location: '', status: 'ENROUTE', remarks: '' },
+         payForm: { amount: 0, payment_method: 'ONLINE', notes: '' },
+
+         init() {
+           const data = JSON.parse(document.getElementById('otg-dossier-data').textContent || '{}');
+           this.shipment = data.shipment || {};
+           this.driver = data.driver || null;
+           this.vehicle = data.vehicle || null;
+           this.packages = data.packages || [];
+           this.locationPoints = data.location_points || [];
+           this.invoice = data.invoice || {};
+           this.siteConfig = data.site_config || {};
+           this.mapboxEnv = JSON.parse(document.getElementById('otg-mapbox-env').textContent || '{}');
+           this.payForm.amount = this.invoice.balance_due || 0;
+           this.cpForm.status = this.shipment.status === 'PENDING' ? 'ENROUTE' : 'DELIVERED';
+           this.$nextTick(() => this.initMap());
+         },
+
+         get currency() {
+           return this.siteConfig.currency_symbol || '₦';
+         },
+
+         formatMoney(val) {
+           return `${this.currency}${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+         },
+
+         notify(msg) {
+           this.toast = msg;
+           setTimeout(() => (this.toast = ''), 4000);
+         },
+
+         getCsrf() {
+           const m = document.cookie.match(/csrftoken=([^;]+)/);
+           return m ? m[1] : '';
+         },
+
+         initMap() {
+           if (typeof window.OtgMapEngine === 'undefined') return;
+           this.mapEngine = new window.OtgMapEngine('otg-dossier-map', this.mapboxEnv);
+           setTimeout(() => {
+             this.mapEngine.resize();
+             this.mapEngine.renderShipment(this.shipment);
+           }, 100);
+         },
+
+         flyToPoint(pt) {
+           if (this.mapEngine && pt.lat != null && pt.lng != null) {
+             this.mapEngine.flyTo(pt.lat, pt.lng, 15.5);
+           }
+         },
+
+         captureDeviceGps() {
+           if (!navigator.geolocation) return;
+           navigator.geolocation.getCurrentPosition((pos) => {
+             this.gpsForm.lat = Number(pos.coords.latitude.toFixed(6));
+             this.gpsForm.lng = Number(pos.coords.longitude.toFixed(6));
+             if (!this.gpsForm.location) this.gpsForm.location = `Live GPS (${this.gpsForm.lat}, ${this.gpsForm.lng})`;
+             this.notify('Device GPS coordinates captured.');
+           });
+         },
+
+         async submitPackage() {
+           this.saving = true;
+           try {
+             const res = await fetch(`/dashboard/api/shipments/${this.shipment.id}/packages/add/`, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCsrf() },
+               body: JSON.stringify(this.pkgForm)
+             });
+             const json = await res.json();
+             if (!res.ok) throw new Error(json.error || 'Could not add package');
+             this.packages.push(json.package);
+             this.shipment.package_count = json.package_count;
+             this.shipment.weight = json.total_weight;
+             this.modalPkg = false;
+             this.notify('Package line item added.');
+           } catch (e) { this.notify(e.message); }
+           finally { this.saving = false; }
+         },
+
+         async submitGpsPing() {
+           this.saving = true;
+           try {
+             const res = await fetch(`/dashboard/api/shipments/${this.shipment.id}/telemetry/`, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCsrf() },
+               body: JSON.stringify(this.gpsForm)
+             });
+             const json = await res.json();
+             if (!res.ok) throw new Error(json.error || 'Could not log GPS');
+             this.shipment = { ...this.shipment, ...json.shipment, remaining_km: json.remaining_km, progress: json.shipment.progress_pct };
+             this.locationPoints.unshift({
+               id: Date.now(),
+               lat: Number(this.gpsForm.lat),
+               lng: Number(this.gpsForm.lng),
+               speed_kmh: Number(this.gpsForm.speed_kmh || 0),
+               label: this.gpsForm.location,
+               recorded_by: 'Dispatch',
+               timestamp: 'Just now'
+             });
+             if (this.mapEngine) this.mapEngine.renderShipment(this.shipment);
+             this.modalGps = false;
+             this.notify('Live GPS position updated.');
+           } catch (e) { this.notify(e.message); }
+           finally { this.saving = false; }
+         },
+
+         async submitCheckpoint() {
+           this.saving = true;
+           try {
+             const res = await fetch(`/dashboard/api/shipments/${this.shipment.id}/checkpoint/`, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCsrf() },
+               body: JSON.stringify(this.cpForm)
+             });
+             const json = await res.json();
+             if (!res.ok) throw new Error(json.error || 'Could not update status');
+             this.shipment = { ...this.shipment, ...json.shipment, progress: json.shipment.progress_pct };
+             if (this.mapEngine) this.mapEngine.renderShipment(this.shipment);
+             this.modalCheckpoint = false;
+             this.notify(`Status updated to ${this.shipment.status}.`);
+           } catch (e) { this.notify(e.message); }
+           finally { this.saving = false; }
+         },
+
+         async submitPayment() {
+           this.saving = true;
+           try {
+             const res = await fetch(`/dashboard/api/invoices/${this.invoice.id}/payment/`, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCsrf() },
+               body: JSON.stringify(this.payForm)
+             });
+             const json = await res.json();
+             if (!res.ok) throw new Error(json.error || 'Payment failed');
+             this.invoice = json.invoice;
+             this.payForm.amount = this.invoice.balance_due;
+             this.showPayInline = false;
+             this.notify(`Payment recorded on ${this.invoice.invoice_number}.`);
+           } catch (e) { this.notify(e.message); }
+           finally { this.saving = false; }
+         },
+
+         statusPill(st) {
+           if (st === 'DELIVERED') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+           if (st === 'ENROUTE') return 'bg-orange-50 text-[#C2410C] border-orange-200';
+           return 'bg-amber-50 text-amber-800 border-amber-200';
+         }
+       }"
+       @keydown.escape.window="drawerKyc=false; drawerInvoice=false; modalContainer=false; modalPkg=false; modalGps=false; modalCheckpoint=false;"
+       class="min-h-dvh flex flex-col">
+
+    <!-- ===================================================================
+         SLIM ARCHITECTURAL TOP COMMAND BAR (56px)
+         =================================================================== -->
+    <header class="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-stone-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="/dashboard/#shipments" class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-900 shrink-0">
+          &larr; Shipments
+        </a>
+        <span class="text-stone-300">/</span>
+        <span class="font-mono text-sm sm:text-base font-bold text-stone-900 truncate tabular-nums" x-text="shipment.tracking_number"></span>
+        <span :class="statusPill(shipment.status)" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border" x-text="shipment.status"></span>
+      </div>
+
+      <!-- Focused Action Bar -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" @click="drawerKyc = true"
+                class="h-8 px-3 rounded-md border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-800 transition-colors">
+          Driver KYC
+        </button>
+        <button type="button" @click="modalContainer = true"
+                class="hidden md:inline-flex items-center h-8 px-3 rounded-md border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-800 transition-colors">
+          Container
+        </button>
+        <button type="button" @click="drawerInvoice = true"
+                class="h-8 px-3 rounded-md border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-800 transition-colors">
+          Invoice
+        </button>
+        <button type="button" x-show="shipment.status !== 'DELIVERED'" @click="modalGps = true"
+                class="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition-colors">
+          + Push GPS
+        </button>
+        <button type="button" x-show="shipment.status !== 'DELIVERED'" @click="modalCheckpoint = true"
+                class="h-8 px-3.5 rounded-md bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold transition-colors">
+          Update Status
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         TWO-PANE ASYMMETRIC OPERATIONS WORKSPACE (ZERO CARD SOUP)
+         =================================================================== -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- LEFT PANE (7 Cols): CLEAN HAIRLINE-DIVIDED OPERATIONS CANVAS -->
+      <main class="lg:col-span-7 flex flex-col divide-y divide-stone-200 bg-white">
+
+        <!-- 1. Editorial Corridor Header -->
+        <section class="px-5 sm:px-8 py-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-stone-500">
+            <span x-text="`${shipment.shipment_mode} FREIGHT · REF ${shipment.carrier_reference_no}`"></span>
+            <span x-text="`ETA: ${shipment.expected_delivery_date}`"></span>
+          </div>
+
+          <div class="space-y-1">
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900 leading-tight">
+              <span x-text="shipment.origin"></span>
+              <span class="text-[#EA580C] mx-1.5">&rarr;</span>
+              <span x-text="shipment.destination"></span>
+            </h1>
+            <p class="text-sm text-stone-600" x-text="shipment.product"></p>
+          </div>
+
+          <!-- Minimalist Hairline Progress Track -->
+          <div class="space-y-1.5">
+            <div class="h-1.5 w-full bg-stone-100 rounded-full overflow-hidden">
+              <div class="h-full bg-[#EA580C] transition-all duration-500" :style="`width: ${shipment.progress || 0}%`"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-mono text-stone-500">
+              <span x-text="`Picked up ${shipment.pick_up_on}`"></span>
+              <span class="font-semibold text-stone-900 tabular-nums" x-text="`${shipment.progress || 0}% complete · ${shipment.remaining_km || 0} km remaining`"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Flat Hairline Metrics Rail (Zero Floating Boxes) -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 bg-[#FAFAF9]">
+          <div class="px-5 sm:px-6 py-4">
+            <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Gross Payload</p>
+            <p class="mt-1 font-mono text-base font-bold text-stone-900 tabular-nums" x-text="`${shipment.weight || 0} kg`"></p>
+            <p class="text-[11px] text-stone-500" x-text="`${shipment.package_count || 0} pieces`"></p>
+          </div>
+          <div class="px-5 sm:px-6 py-4">
+            <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Assigned Driver</p>
+            <button type="button" @click="drawerKyc = true" class="mt-1 text-left font-semibold text-sm text-stone-900 hover:text-[#EA580C] truncate block w-full" x-text="driver ? driver.full_name : 'Unassigned'"></button>
+            <p class="font-mono text-[11px] text-emerald-700" x-text="driver ? `KYC ${driver.kyc_status} · Inspect →` : 'Assign driver'"></p>
+          </div>
+          <div class="px-5 sm:px-6 py-4">
+            <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Container / Unit</p>
+            <button type="button" @click="modalContainer = true" class="mt-1 text-left font-mono font-bold text-sm text-stone-900 hover:text-[#EA580C] truncate block w-full" x-text="shipment.container_no || vehicle?.unit_code || '—'"></button>
+            <p class="font-mono text-[11px] text-stone-500 truncate" x-text="shipment.seal_no ? `Seal ${shipment.seal_no}` : 'View specs →'"></p>
+          </div>
+          <div class="px-5 sm:px-6 py-4">
+            <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Invoice Balance</p>
+            <button type="button" @click="drawerInvoice = true" class="mt-1 text-left font-mono font-bold text-base tabular-nums hover:underline" :class="invoice.balance_due > 0 ? 'text-amber-700' : 'text-emerald-700'" x-text="formatMoney(invoice.balance_due)"></button>
+            <p class="font-mono text-[11px] text-stone-500" x-text="`${invoice.status || 'UNPAID'} · Open →`"></p>
+          </div>
+        </section>
+
+        <!-- 3. Inline Parties Strip -->
+        <section class="px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div><span class="font-mono uppercase text-stone-400 mr-1.5">Shipper</span><strong class="text-stone-900" x-text="shipment.shipper_name"></strong></div>
+            <div><span class="font-mono uppercase text-stone-400 mr-1.5">Receiver</span><strong class="text-stone-900" x-text="shipment.receiver_name"></strong></div>
+            <div><span class="font-mono uppercase text-stone-400 mr-1.5">Carrier</span><span class="text-stone-700" x-text="shipment.carrier"></span></div>
+          </div>
+          <a :href="`/shipment?tracking=${shipment.tracking_number}`" target="_blank" class="font-mono text-[#EA580C] hover:underline font-semibold">
+            Public Tracker &nearr;
+          </a>
+        </section>
+
+        <!-- 4. Underline Tab Navigation + Dense Operational Tables -->
+        <section class="flex-1 flex flex-col">
+          <div class="px-5 sm:px-8 border-b border-stone-200 flex items-center justify-between gap-4">
+            <div role="tablist" class="flex items-center gap-6 text-sm font-semibold">
+              <button type="button" role="tab" @click="activeTab = 'gps'"
+                      :class="activeTab === 'gps' ? 'border-b-2 border-[#EA580C] text-stone-900' : 'text-stone-500 hover:text-stone-800'"
+                      class="py-3.5 transition-colors">
+                GPS &amp; Route History <span class="font-mono text-xs text-stone-400 ml-1" x-text="locationPoints.length"></span>
+              </button>
+              <button type="button" role="tab" @click="activeTab = 'packages'"
+                      :class="activeTab === 'packages' ? 'border-b-2 border-[#EA580C] text-stone-900' : 'text-stone-500 hover:text-stone-800'"
+                      class="py-3.5 transition-colors">
+                Cargo Packages <span class="font-mono text-xs text-stone-400 ml-1" x-text="packages.length"></span>
+              </button>
+              <button type="button" role="tab" @click="activeTab = 'checkpoints'"
+                      :class="activeTab === 'checkpoints' ? 'border-b-2 border-[#EA580C] text-stone-900' : 'text-stone-500 hover:text-stone-800'"
+                      class="py-3.5 transition-colors">
+                Checkpoints <span class="font-mono text-xs text-stone-400 ml-1" x-text="shipment.history?.length || 0"></span>
+              </button>
+            </div>
+
+            <div class="py-2 shrink-0">
+              <button type="button" x-show="activeTab === 'packages' && shipment.status !== 'DELIVERED'" @click="modalPkg = true"
+                      class="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold">
+                + Add Package
+              </button>
+              <button type="button" x-show="activeTab === 'gps' && shipment.status !== 'DELIVERED'" @click="modalGps = true"
+                      class="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold">
+                + Log GPS Point
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB A: GPS LOCATION HISTORY -->
+          <div x-show="activeTab === 'gps'" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[600px]">
+              <thead>
+                <tr class="border-b border-stone-200 bg-[#FAFAF9] text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                  <th class="py-2.5 px-5 sm:px-8">Location</th>
+                  <th class="py-2.5 px-4">Coordinates</th>
+                  <th class="py-2.5 px-4 text-right">Speed</th>
+                  <th class="py-2.5 px-4">Time</th>
+                  <th class="py-2.5 px-5 sm:px-8 text-right">Focus</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                <template x-if="locationPoints.length === 0">
+                  <tr><td colspan="5" class="py-10 text-center text-xs text-stone-500">No GPS coordinates logged yet. Click + Log GPS Point to record position.</td></tr>
+                </template>
+                <template x-for="pt in locationPoints" :key="pt.id">
+                  <tr class="hover:bg-stone-50 transition-colors">
+                    <td class="py-3 px-5 sm:px-8">
+                      <p class="font-medium text-stone-900" x-text="pt.label"></p>
+                      <p class="text-[11px] text-stone-500" x-text="pt.recorded_by"></p>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-xs text-stone-700 tabular-nums" x-text="`${Number(pt.lat).toFixed(4)}, ${Number(pt.lng).toFixed(4)}`"></td>
+                    <td class="py-3 px-4 text-right font-mono text-xs text-stone-600 tabular-nums" x-text="`${pt.speed_kmh} km/h`"></td>
+                    <td class="py-3 px-4 font-mono text-xs text-stone-500 whitespace-nowrap" x-text="pt.timestamp"></td>
+                    <td class="py-3 px-5 sm:px-8 text-right">
+                      <button type="button" @click="flyToPoint(pt)" class="text-xs font-semibold text-[#EA580C] hover:underline">Locate &nearr;</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- TAB B: CARGO PACKAGES MANIFEST -->
+          <div x-show="activeTab === 'packages'" x-cloak class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[600px]">
+              <thead>
+                <tr class="border-b border-stone-200 bg-[#FAFAF9] text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                  <th class="py-2.5 px-5 sm:px-8">Item</th>
+                  <th class="py-2.5 px-4">Dimensions</th>
+                  <th class="py-2.5 px-4 text-right">Qty</th>
+                  <th class="py-2.5 px-4 text-right">Weight</th>
+                  <th class="py-2.5 px-5 sm:px-8 text-right">Value</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                <template x-if="packages.length === 0">
+                  <tr><td colspan="5" class="py-10 text-center text-xs text-stone-500">No itemized packages recorded. Click + Add Package.</td></tr>
+                </template>
+                <template x-for="p in packages" :key="p.id">
+                  <tr class="hover:bg-stone-50 transition-colors">
+                    <td class="py-3 px-5 sm:px-8">
+                      <p class="font-medium text-stone-900" x-text="p.description"></p>
+                      <span class="font-mono text-[10px] uppercase tracking-wider text-[#EA580C]" x-text="p.piece_type"></span>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-xs text-stone-600 tabular-nums" x-text="`${p.length}×${p.width}×${p.height} cm`"></td>
+                    <td class="py-3 px-4 text-right font-mono text-xs tabular-nums" x-text="p.quantity"></td>
+                    <td class="py-3 px-4 text-right font-mono text-xs tabular-nums" x-text="`${p.weight} kg`"></td>
+                    <td class="py-3 px-5 sm:px-8 text-right font-mono text-xs font-semibold text-stone-900 tabular-nums" x-text="formatMoney(p.price)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- TAB C: CHECKPOINTS TIMELINE -->
+          <div x-show="activeTab === 'checkpoints'" x-cloak class="px-5 sm:px-8 py-6">
+            <ol class="relative border-l border-stone-200 ml-2 space-y-5">
+              <template x-for="(ev, idx) in (shipment.history || [])" :key="idx">
+                <li class="pl-5 relative">
+                  <span :class="idx === 0 ? 'bg-[#EA580C] ring-4 ring-orange-100' : 'bg-stone-300'" class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full"></span>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-semibold text-sm text-stone-900" x-text="ev.location"></p>
+                    <time class="font-mono text-[11px] text-stone-400" x-text="ev.timestamp"></time>
+                  </div>
+                  <p class="text-xs text-stone-600 mt-0.5" x-text="ev.remarks"></p>
+                  <p class="font-mono text-[11px] text-stone-400 mt-1" x-text="`${ev.status} · ${ev.updated_by}`"></p>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT PANE (5 Cols): STICKY FULL-HEIGHT LIVE ROUTE MAP -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-14 lg:h-[calc(100dvh-56px)] min-h-[420px] bg-[#141312] border-t lg:border-t-0 lg:border-l border-stone-200 relative flex flex-col">
+        <div id="otg-dossier-map" class="flex-1 w-full min-h-[380px]"></div>
+
+        <!-- Floating Advanced Map Controller (Theme + 2D/3D + Traffic + Rotate) -->
+        <div class="absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-1.5 max-w-[calc(100%-4rem)]">
+          <div class="inline-flex rounded-md bg-[#141312]/90 border border-white/15 p-0.5 backdrop-blur-md text-[11px] font-mono">
+            <button type="button" @click="mapStyle='dark'; mapEngine && mapEngine.setStyle('dark')" :class="mapStyle==='dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Dark</button>
+            <button type="button" @click="mapStyle='streets'; mapEngine && mapEngine.setStyle('streets')" :class="mapStyle==='streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Streets</button>
+            <button type="button" @click="mapStyle='satellite'; mapEngine && mapEngine.setStyle('satellite')" :class="mapStyle==='satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Satellite</button>
+            <button type="button" @click="mapStyle='light'; mapEngine && mapEngine.setStyle('light')" :class="mapStyle==='light' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Light</button>
+          </div>
+          <div class="inline-flex rounded-md bg-[#141312]/90 border border-white/15 p-0.5 backdrop-blur-md text-[11px] font-mono font-semibold">
+            <button type="button" @click="mapViewMode='2d'; mapEngine && mapEngine.setViewMode('2d')" :class="mapViewMode==='2d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">2D</button>
+            <button type="button" @click="mapViewMode='3d'; mapEngine && mapEngine.setViewMode('3d')" :class="mapViewMode==='3d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">3D</button>
+          </div>
+          <button type="button" @click="trafficOn = mapEngine ? mapEngine.toggleTraffic() : false" :class="trafficOn ? 'bg-emerald-700 border-emerald-500 text-white' : 'bg-[#141312]/90 border-white/15 text-stone-200 hover:text-white'" class="px-2.5 py-1 rounded-md border text-[11px] font-mono backdrop-blur-md">Traffic</button>
+          <div class="inline-flex rounded-md bg-[#141312]/90 border border-white/15 p-0.5 backdrop-blur-md text-[11px] font-mono text-stone-200">
+            <button type="button" @click="mapEngine && mapEngine.rotateBy(-30)" title="Rotate Left" class="px-1.5 py-0.5 hover:text-white">&cularr;</button>
+            <button type="button" @click="mapEngine && mapEngine.resetNorth()" title="Reset North" class="px-1.5 py-0.5 hover:text-white">N</button>
+            <button type="button" @click="mapEngine && mapEngine.rotateBy(30)" title="Rotate Right" class="px-1.5 py-0.5 hover:text-white">&curarr;</button>
+          </div>
+        </div>
+
+        <!-- Slim Live Telemetry Footer Bar -->
+        <div class="bg-[#141312] border-t border-stone-800 px-4 py-3 text-xs text-stone-300 flex flex-wrap items-center justify-between gap-2 font-mono">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
+            <span x-text="`${Number(shipment.current_lat || 0).toFixed(4)}, ${Number(shipment.current_lng || 0).toFixed(4)}`"></span>
+          </div>
+          <div class="flex items-center gap-3 text-stone-400">
+            <span x-show="vehicle" x-text="`${vehicle?.speed_kmh || 0} km/h`"></span>
+            <span x-show="vehicle" x-text="`${vehicle?.fuel_level_pct || 0}% fuel`"></span>
+            <button type="button" @click="mapEngine && mapEngine.focusCurrent(15.5)" class="text-[#FB923C] hover:underline font-semibold">Zoom Cargo</button>
+            <button type="button" @click="mapEngine && mapEngine.fitRoute()" class="text-stone-300 hover:text-white font-semibold">Fit Route</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ===================================================================
+         SLIDE-OVER 1: DRIVER IDENTITY & KYC DOSSIER
+         =================================================================== -->
+    <div x-show="drawerKyc" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex justify-end">
+      <div @click="drawerKyc = false" class="fixed inset-0 bg-stone-950/55 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md bg-white h-dvh shadow-2xl border-l border-stone-200 flex flex-col justify-between overflow-y-auto">
+        <div class="divide-y divide-stone-200">
+          <div class="px-6 py-5 flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-mono uppercase tracking-wider text-[#EA580C] font-semibold">Driver Verification &amp; KYC</p>
+              <h2 class="font-display text-xl font-bold text-stone-900 mt-0.5" x-text="driver ? driver.full_name : 'No Driver Assigned'"></h2>
+            </div>
+            <button type="button" @click="drawerKyc = false" aria-label="Close" class="h-9 w-9 rounded-lg text-stone-500 hover:bg-stone-100">&times;</button>
+          </div>
+
+          <template x-if="driver">
+            <div class="px-6 py-5 space-y-5 text-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-stone-500">KYC Clearance Status</span>
+                <span :class="driver.kyc_status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'"
+                      class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border" x-text="driver.kyc_status"></span>
+              </div>
+
+              <dl class="divide-y divide-stone-100 text-xs">
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Phone</dt><dd class="font-mono font-semibold text-stone-900" x-text="driver.phone"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Email</dt><dd class="text-stone-800" x-text="driver.email || '—'"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500" x-text="`National ID (${driver.national_id_type})`"></dt><dd class="font-mono font-semibold text-stone-900" x-text="driver.national_id_number"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">License Number</dt><dd class="font-mono font-semibold text-stone-900" x-text="driver.license_number"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">License Expiry</dt><dd class="font-mono text-stone-800" x-text="driver.license_expiry"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Completed Runs</dt><dd class="font-mono font-semibold text-stone-900" x-text="driver.completed_runs"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Guarantor</dt><dd class="font-semibold text-stone-900" x-text="driver.guarantor_name"></dd></div>
+                <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Guarantor Phone</dt><dd class="font-mono text-stone-700" x-text="driver.guarantor_phone"></dd></div>
+                <div class="py-2.5"><dt class="text-stone-500 mb-1">Verified Residential Address</dt><dd class="text-stone-800 leading-relaxed" x-text="driver.home_address"></dd></div>
+              </dl>
+            </div>
+          </template>
+        </div>
+        <div class="px-6 py-4 border-t border-stone-200 bg-[#FAFAF9] flex justify-end">
+          <button type="button" @click="drawerKyc = false" class="h-9 px-4 rounded-md border border-stone-300 bg-white text-xs font-semibold text-stone-800">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         SLIDE-OVER 2: COMMERCIAL TAX INVOICE & PAYMENT
+         =================================================================== -->
+    <div x-show="drawerInvoice" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex justify-end">
+      <div @click="drawerInvoice = false" class="fixed inset-0 bg-stone-950/55 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-lg bg-white h-dvh shadow-2xl border-l border-stone-200 flex flex-col justify-between overflow-y-auto">
+        <div id="otg-commercial-invoice" class="p-6 sm:p-8 space-y-6">
+          <div class="flex items-start justify-between gap-3 border-b border-stone-200 pb-5">
+            <div>
+              <p class="font-display text-lg font-extrabold text-stone-900" x-text="siteConfig.brand_name || 'On the Go'"></p>
+              <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Commercial Freight Tax Invoice</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-sm font-bold text-stone-900" x-text="invoice.invoice_number"></p>
+              <span :class="invoice.status === 'PAID' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'"
+                    class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border" x-text="invoice.status"></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 text-xs">
+            <div><p class="font-mono uppercase text-stone-400">Billed To (Shipper)</p><p class="font-semibold text-stone-900 mt-0.5" x-text="shipment.shipper_name"></p><p class="text-stone-500" x-text="shipment.origin"></p></div>
+            <div><p class="font-mono uppercase text-stone-400">Consignee (Receiver)</p><p class="font-semibold text-stone-900 mt-0.5" x-text="shipment.receiver_name"></p><p class="text-stone-500" x-text="shipment.destination"></p></div>
+          </div>
+
+          <dl class="divide-y divide-stone-200 border-t border-b border-stone-200 text-sm">
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Base Freight Subtotal</dt><dd class="font-mono font-semibold tabular-nums" x-text="formatMoney(invoice.subtotal)"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Fuel Surcharge</dt><dd class="font-mono tabular-nums" x-text="formatMoney(invoice.fuel_surcharge)"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">VAT / Tax</dt><dd class="font-mono tabular-nums" x-text="formatMoney(invoice.tax_amount)"></dd></div>
+            <div class="py-3 flex justify-between text-base"><dt class="font-bold text-stone-900">Invoice Total</dt><dd class="font-mono font-extrabold text-stone-900 tabular-nums" x-text="formatMoney(invoice.total_amount)"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Paid / Balance Due</dt><dd class="font-mono font-semibold tabular-nums" :class="invoice.balance_due > 0 ? 'text-amber-700' : 'text-emerald-700'" x-text="`${formatMoney(invoice.amount_paid)} paid · ${formatMoney(invoice.balance_due)} due`"></dd></div>
+          </dl>
+
+          <!-- Inline Record Payment Drawer Form -->
+          <form x-show="showPayInline && invoice.balance_due > 0" @submit.prevent="submitPayment()" class="p-4 bg-[#FAFAF9] border border-stone-200 rounded-xl space-y-3 text-xs">
+            <p class="font-semibold text-stone-900">Record Payment Settlement</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-stone-500 mb-1" x-text="`Amount (${currency})`"></label><input type="number" step="0.01" x-model="payForm.amount" required class="w-full h-9 px-2.5 rounded border border-stone-300 bg-white font-mono" /></div>
+              <div><label class="block text-stone-500 mb-1">Method</label><select x-model="payForm.payment_method" class="w-full h-9 px-2 rounded border border-stone-300 bg-white"><option value="ONLINE">Online / Card</option><option value="BANK_TRANSFER">Bank Transfer</option><option value="CASH">Cash</option></select></div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" @click="showPayInline = false" class="h-8 px-3 rounded border border-stone-300 bg-white">Cancel</button>
+              <button type="submit" :disabled="saving" class="h-8 px-4 rounded bg-emerald-700 text-white font-semibold">Confirm Payment</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="px-6 py-4 border-t border-stone-200 bg-[#FAFAF9] flex flex-wrap items-center justify-between gap-2">
+          <button type="button" @click="drawerInvoice = false" class="h-9 px-4 rounded-md border border-stone-300 bg-white text-xs font-semibold text-stone-700">Close</button>
+          <div class="flex gap-2">
+            <button type="button" x-show="invoice.balance_due > 0 && !showPayInline" @click="showPayInline = true" class="h-9 px-4 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Record Payment</button>
+            <button type="button" @click="window.print()" class="h-9 px-4 rounded-md bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Print / PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 3: CONTAINER & FLEET ASSET SPECS
+         =================================================================== -->
+    <div x-show="modalContainer" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div @click="modalContainer = false" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md rounded-xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <div><p class="text-[10px] font-mono uppercase tracking-wider text-[#EA580C]">Asset Specifications</p><h3 class="font-display text-lg font-bold text-stone-900" x-text="vehicle ? vehicle.unit_code : 'Container Details'"></h3></div>
+          <button type="button" @click="modalContainer = false" class="h-8 w-8 rounded text-stone-500 hover:bg-stone-100">&times;</button>
+        </div>
+        <div class="p-6">
+          <dl class="divide-y divide-stone-100 text-xs">
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Container Number</dt><dd class="font-mono font-bold text-stone-900" x-text="shipment.container_no || vehicle?.container_number || '—'"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Security Seal #</dt><dd class="font-mono font-semibold text-[#C2410C]" x-text="shipment.seal_no || vehicle?.seal_number || '—'"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Asset Type</dt><dd class="font-medium text-stone-900" x-text="vehicle?.vehicle_type || shipment.carrier"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Registration / Tail #</dt><dd class="font-mono text-stone-800" x-text="vehicle?.registration_no || '—'"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Tare / Max Capacity</dt><dd class="font-mono text-stone-800 tabular-nums" x-text="vehicle ? `${vehicle.tare_weight_kg} kg / ${vehicle.capacity_kg} kg` : '—'"></dd></div>
+            <div class="py-2.5 flex justify-between"><dt class="text-stone-500">Fuel / Speed</dt><dd class="font-mono text-stone-800 tabular-nums" x-text="vehicle ? `${vehicle.fuel_level_pct}% · ${vehicle.speed_kmh} km/h` : '—'"></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 4: PUSH LIVE GPS COORDINATE
+         =================================================================== -->
+    <div x-show="modalGps" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div @click="modalGps = false" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md rounded-xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-stone-900">Push Live GPS Coordinate</h3>
+          <button type="button" @click="modalGps = false" class="h-8 w-8 rounded text-stone-500 hover:bg-stone-100">&times;</button>
+        </div>
+        <form @submit.prevent="submitGpsPing()" class="p-6 space-y-4 text-sm">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-stone-700">Location Label *</label>
+            <button type="button" @click="captureDeviceGps()" class="text-[11px] font-mono font-semibold text-[#EA580C] hover:underline">Use Device GPS</button>
+          </div>
+          <input type="text" x-model="gpsForm.location" required placeholder="e.g. Lokoja Relay Checkpoint" class="w-full h-10 px-3 rounded-md border border-stone-300" />
+          <div class="grid grid-cols-3 gap-2.5">
+            <div><label class="block text-[11px] font-mono text-stone-500 mb-1">Lat *</label><input type="number" step="0.000001" x-model="gpsForm.lat" required class="w-full h-9 px-2.5 rounded-md border border-stone-300 font-mono text-xs" /></div>
+            <div><label class="block text-[11px] font-mono text-stone-500 mb-1">Lng *</label><input type="number" step="0.000001" x-model="gpsForm.lng" required class="w-full h-9 px-2.5 rounded-md border border-stone-300 font-mono text-xs" /></div>
+            <div><label class="block text-[11px] font-mono text-stone-500 mb-1">km/h</label><input type="number" x-model="gpsForm.speed_kmh" class="w-full h-9 px-2.5 rounded-md border border-stone-300 font-mono text-xs" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-stone-200">
+            <button type="button" @click="modalGps = false" class="h-9 px-4 rounded-md border border-stone-300 text-xs font-semibold">Cancel</button>
+            <button type="submit" :disabled="saving" class="h-9 px-5 rounded-md bg-[#EA580C] text-white text-xs font-semibold">Save GPS Ping</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 5: UPDATE SHIPMENT STATUS / CHECKPOINT
+         =================================================================== -->
+    <div x-show="modalCheckpoint" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div @click="modalCheckpoint = false" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md rounded-xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-stone-900">Update Shipment Status</h3>
+          <button type="button" @click="modalCheckpoint = false" class="h-8 w-8 rounded text-stone-500 hover:bg-stone-100">&times;</button>
+        </div>
+        <form @submit.prevent="submitCheckpoint()" class="p-6 space-y-4 text-sm">
+          <div><label class="block text-xs font-semibold mb-1">Checkpoint Location *</label><input type="text" x-model="cpForm.location" required placeholder="e.g. Abuja Wuse II Depot" class="w-full h-10 px-3 rounded-md border border-stone-300" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Status</label><select x-model="cpForm.status" class="w-full h-10 px-3 rounded-md border border-stone-300"><option value="PENDING">Pending</option><option value="ENROUTE">Enroute</option><option value="DELIVERED">Delivered (Locks Record)</option></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Remarks</label><textarea rows="3" x-model="cpForm.remarks" class="w-full p-3 rounded-md border border-stone-300"></textarea></div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-stone-200">
+            <button type="button" @click="modalCheckpoint = false" class="h-9 px-4 rounded-md border border-stone-300 text-xs font-semibold">Cancel</button>
+            <button type="submit" :disabled="saving" class="h-9 px-5 rounded-md bg-[#EA580C] text-white text-xs font-semibold">Update Status</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 6: ADD CARGO PACKAGE
+         =================================================================== -->
+    <div x-show="modalPkg" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div @click="modalPkg = false" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md rounded-xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-stone-900">Add Cargo Package</h3>
+          <button type="button" @click="modalPkg = false" class="h-8 w-8 rounded text-stone-500 hover:bg-stone-100">&times;</button>
+        </div>
+        <form @submit.prevent="submitPackage()" class="p-6 space-y-3.5 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1">Piece Type</label><input type="text" x-model="pkgForm.piece_type" required class="w-full h-9 px-3 rounded-md border border-stone-300" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Qty</label><input type="number" min="1" x-model="pkgForm.quantity" required class="w-full h-9 px-3 rounded-md border border-stone-300 font-mono" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1">Description *</label><input type="text" x-model="pkgForm.description" required class="w-full h-9 px-3 rounded-md border border-stone-300" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1">Weight (kg) *</label><input type="number" step="0.1" x-model="pkgForm.weight" required class="w-full h-9 px-3 rounded-md border border-stone-300 font-mono" /></div>
+            <div><label class="block text-xs font-semibold mb-1" x-text="`Declared Value (${currency})`"></label><input type="number" step="0.01" x-model="pkgForm.price" class="w-full h-9 px-3 rounded-md border border-stone-300 font-mono" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-stone-200">
+            <button type="button" @click="modalPkg = false" class="h-9 px-4 rounded-md border border-stone-300 text-xs font-semibold">Cancel</button>
+            <button type="submit" :disabled="saving" class="h-9 px-5 rounded-md bg-[#EA580C] text-white text-xs font-semibold">Add Package</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div x-show="toast" x-cloak aria-live="polite" class="fixed bottom-4 right-4 z-[60] bg-[#1C1917] text-white border border-stone-700 px-4 py-3 rounded-lg shadow-xl text-sm" x-text="toast"></div>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>

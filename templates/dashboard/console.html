@@ -287,14 +287,14 @@
                 <tbody class="divide-y divide-stone-200">
                   <template x-for="s in shipments.slice(0, 6)" :key="s.id">
                     <tr class="hover:bg-stone-50/70">
-                      <td class="py-3.5 px-5 font-mono font-semibold text-stone-900" x-text="s.tracking_number"></td>
+                      <td class="py-3.5 px-5"><a :href="s.detail_url" class="font-mono font-semibold text-stone-900 hover:text-[#EA580C] hover:underline" x-text="s.tracking_number"></a></td>
                       <td class="py-3.5 px-4 text-stone-700" x-text="`${s.origin} → ${s.destination}`"></td>
                       <td class="py-3.5 px-4"><span class="font-mono text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="s.shipment_mode"></span></td>
                       <td class="py-3.5 px-4"><span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span></td>
                       <td class="py-3.5 px-4 font-mono text-xs text-stone-600" x-text="s.invoice_status || '—'"></td>
                       <td class="py-3.5 px-5 text-right space-x-2 whitespace-nowrap">
-                        <button type="button" @click="openReceipt(s)" class="text-xs font-semibold text-stone-700 hover:text-[#EA580C]">Receipt</button>
-                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="openCheckpointModal(s)" class="text-xs font-semibold text-[#EA580C] hover:underline">Checkpoint</button>
+                        <a :href="s.detail_url" class="text-xs font-semibold text-stone-900 hover:text-[#EA580C]">Dossier</a>
+                        <button type="button" @click="openReceipt(s)" class="text-xs font-semibold text-stone-600 hover:text-[#EA580C]">Invoice</button>
                       </td>
                     </tr>
                   </template>
@@ -332,11 +332,11 @@
 
           <div class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm min-w-[920px]">
+              <table class="w-full text-left border-collapse text-sm min-w-[980px]">
                 <thead>
                   <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
                     <th class="py-3.5 px-5">Tracking / Ref</th>
-                    <th class="py-3.5 px-4">Shipper &rarr; Receiver</th>
+                    <th class="py-3.5 px-4">Driver &amp; Container</th>
                     <th class="py-3.5 px-4">Route &amp; Cargo</th>
                     <th class="py-3.5 px-4">Mode / Weight</th>
                     <th class="py-3.5 px-4">Status</th>
@@ -345,26 +345,26 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-200">
-                  <template x-for="s in filteredShipments" :key="s.id">
-                    <tr class="hover:bg-stone-50/70">
+                  <template x-for="s in paginatedShipments" :key="s.id">
+                    <tr class="hover:bg-stone-50/70 transition-colors">
                       <td class="py-3.5 px-5">
-                        <p class="font-mono font-semibold text-stone-900" x-text="s.tracking_number"></p>
-                        <p class="font-mono text-[11px] text-stone-400" x-text="s.invoice_number || s.carrier_reference_no"></p>
+                        <a :href="s.detail_url" class="font-mono font-bold text-stone-900 hover:text-[#EA580C] hover:underline block" x-text="s.tracking_number"></a>
+                        <a :href="s.detail_url" class="font-mono text-[11px] text-stone-400 hover:text-[#EA580C]" x-text="s.invoice_number || s.carrier_reference_no"></a>
                       </td>
                       <td class="py-3.5 px-4">
-                        <p class="font-medium text-stone-900" x-text="s.shipper_name"></p>
-                        <p class="text-xs text-stone-500" x-text="`→ ${s.receiver_name}`"></p>
+                        <p class="font-medium text-stone-900" x-text="s.driver_name || 'Unassigned'"></p>
+                        <p class="font-mono text-[11px] text-stone-500" x-text="`${s.vehicle_code} ${s.container_no ? '· ' + s.container_no : ''}`"></p>
                       </td>
                       <td class="py-3.5 px-4">
                         <p class="font-medium text-stone-800" x-text="`${s.origin} → ${s.destination}`"></p>
-                        <p class="text-xs text-stone-500" x-text="s.product"></p>
+                        <p class="text-xs text-stone-500 truncate max-w-xs" x-text="s.product"></p>
                       </td>
                       <td class="py-3.5 px-4 font-mono text-xs text-stone-700 tabular-nums" x-text="`${s.shipment_mode} · ${s.weight} kg`"></td>
                       <td class="py-3.5 px-4"><span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span></td>
                       <td class="py-3.5 px-4 text-right font-mono font-semibold text-stone-900 tabular-nums" x-text="formatMoney(s.total_freight)"></td>
                       <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
-                        <button type="button" @click="openReceipt(s)" class="text-xs font-semibold text-stone-700 hover:text-stone-950">Invoice</button>
-                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="openCheckpointModal(s)" class="text-xs font-semibold text-[#EA580C] hover:underline">Checkpoint</button>
+                        <a :href="s.detail_url" class="text-xs font-semibold text-[#EA580C] hover:underline">Dossier &nearr;</a>
+                        <button type="button" x-show="s.status !== 'DELIVERED'" @click="openCheckpointModal(s)" class="text-xs font-semibold text-stone-700 hover:text-stone-950">Checkpoint</button>
                         <button type="button" x-show="s.status !== 'DELIVERED'" @click="askDeleteShipment(s)" class="text-xs font-semibold text-red-700 hover:underline">Delete</button>
                       </td>
                     </tr>
@@ -372,135 +372,133 @@
                 </tbody>
               </table>
             </div>
+
+            <!-- Pagination Footer -->
+            <div class="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="flex items-center gap-2 text-stone-600">
+                <span class="font-mono" x-text="`Showing ${paginatedShipments.length} of ${filteredShipments.length} shipments`"></span>
+                <select x-model="shipmentPageSize" @change="shipmentPage = 1" aria-label="Rows per page" class="h-8 px-2 rounded border border-stone-300 bg-white font-mono text-xs">
+                  <option value="5">5 / page</option>
+                  <option value="10">10 / page</option>
+                  <option value="25">25 / page</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" @click="shipmentPage = Math.max(1, shipmentPage - 1)" :disabled="shipmentPage <= 1"
+                        class="h-8 px-3 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40 font-semibold text-stone-800">&larr; Previous</button>
+                <span class="font-mono text-stone-600" x-text="`Page ${shipmentPage} of ${totalShipmentPages}`"></span>
+                <button type="button" @click="shipmentPage = Math.min(totalShipmentPages, shipmentPage + 1)" :disabled="shipmentPage >= totalShipmentPages"
+                        class="h-8 px-3 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 disabled:opacity-40 font-semibold text-stone-800">Next &rarr;</button>
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- ===============================================================
-             TAB 3: FLEET & DRIVERS MANAGEMENT (LIVE DB MODELS)
+             TAB 3: FULL-VIEWPORT FLEET LIVE MAP & DRIVER TELEMETRY
              =============================================================== -->
-        <section x-show="activeTab === 'fleet'" x-cloak class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <section x-show="activeTab === 'fleet'" x-cloak class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Assets &amp; Crew</p>
-              <h1 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Fleet Vehicles, Drivers &amp; Checkpoints</h1>
+              <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#EA580C] font-semibold">Live Fleet Command</p>
+              <h1 class="font-display text-2xl font-bold text-stone-900">Active Drivers &amp; Fleet Positions</h1>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" @click="showVehicleModal = true" class="otg-btn-press h-10 px-4 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">+ Add Fleet Unit</button>
-              <button type="button" @click="showDriverModal = true" class="otg-btn-press h-10 px-4 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">+ Register Driver</button>
-            </div>
-          </div>
-
-          <!-- Live Fleet Command Map (Mapbox GL JS / Dark Fallback) -->
-          <div class="rounded-2xl border border-stone-200 bg-[#141312] overflow-hidden shadow-xs">
-            <div class="px-5 py-3 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
-                <span class="font-mono font-semibold text-white">Live Fleet Command Map</span>
-                <span class="text-stone-500">&middot;</span>
-                <span class="font-mono text-stone-400" x-text="mapboxEnv.token ? 'Mapbox GL JS Active' : 'Dark Tile Fallback (paste pk.ey token in CMS for Mapbox GL JS)'"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-lg bg-white border border-stone-300 p-0.5 text-xs font-semibold">
+                <button type="button" @click="setFleetStatusFilter('ALL')" :class="fleetStatusFilter === 'ALL' ? 'bg-stone-900 text-white' : 'text-stone-600'" class="px-3 py-1.5 rounded-md">All (<span x-text="vehicles.length"></span>)</button>
+                <button type="button" @click="setFleetStatusFilter('DISPATCHED')" :class="fleetStatusFilter === 'DISPATCHED' ? 'bg-[#EA580C] text-white' : 'text-stone-600'" class="px-3 py-1.5 rounded-md">In Motion</button>
+                <button type="button" @click="setFleetStatusFilter('ACTIVE')" :class="fleetStatusFilter === 'ACTIVE' ? 'bg-emerald-700 text-white' : 'text-stone-600'" class="px-3 py-1.5 rounded-md">Active</button>
+                <button type="button" @click="setFleetStatusFilter('MAINTENANCE')" :class="fleetStatusFilter === 'MAINTENANCE' ? 'bg-red-700 text-white' : 'text-stone-600'" class="px-3 py-1.5 rounded-md">Service</button>
               </div>
-              <div class="inline-flex rounded-lg bg-stone-900 border border-stone-700 p-0.5 font-mono text-[11px]">
-                <button type="button" @click="switchFleetMapStyle('dark')" :class="fleetMapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Dark</button>
-                <button type="button" @click="switchFleetMapStyle('streets')" :class="fleetMapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Streets</button>
-                <button type="button" @click="switchFleetMapStyle('satellite')" :class="fleetMapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Satellite</button>
-              </div>
+              <button type="button" @click="showVehicleModal = true" class="otg-btn-press h-9 px-3.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">+ Add Unit</button>
+              <button type="button" @click="showDriverModal = true" class="otg-btn-press h-9 px-3.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">+ Add Driver</button>
             </div>
-            <div id="otg-fleet-command-map" class="w-full h-[340px] sm:h-[380px]" aria-label="Live fleet vehicle positions map"></div>
           </div>
 
-          <div class="flex gap-2 border-b border-stone-200 pb-3">
-            <button type="button" @click="fleetSubTab = 'vehicles'" :class="fleetSubTab === 'vehicles' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Fleet Units (${vehicles.length})`"></button>
-            <button type="button" @click="fleetSubTab = 'drivers'" :class="fleetSubTab === 'drivers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Drivers (${drivers.length})`"></button>
-            <button type="button" @click="fleetSubTab = 'checkpoints'" :class="fleetSubTab === 'checkpoints' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Active Transit (${activeTransitShipments.length})`"></button>
-          </div>
+          <!-- Full-Viewport Interactive Fleet Map Workspace -->
+          <div class="relative rounded-2xl border border-stone-200 bg-[#141312] overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100dvh-185px)]">
 
-          <!-- Vehicles Grid -->
-          <div x-show="fleetSubTab === 'vehicles'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            <template x-for="v in vehicles" :key="v.id">
-              <article class="rounded-2xl bg-white border border-stone-200 p-5 space-y-4 shadow-xs">
+            <!-- Floating Left Driver & Asset Roster Rail -->
+            <div class="lg:col-span-4 xl:col-span-3 bg-[#141312] text-white border-b lg:border-b-0 lg:border-r border-stone-800 flex flex-col max-h-[340px] lg:max-h-[calc(100dvh-185px)] overflow-y-auto divide-y divide-stone-800/80">
+              <template x-for="v in filteredFleetVehicles" :key="v.id">
+                <button type="button" @click="selectFleetUnit(v)"
+                        :class="selectedFleetUnit?.id === v.id ? 'bg-stone-900 border-l-2 border-[#EA580C]' : 'hover:bg-stone-900/60'"
+                        class="w-full text-left p-4 space-y-2 transition-colors">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="h-2.5 w-2.5 rounded-full shrink-0"
+                            :class="v.status === 'DISPATCHED' ? 'bg-[#EA580C] otg-beacon text-[#EA580C]' : (v.status === 'ACTIVE' ? 'bg-emerald-500' : (v.status === 'MAINTENANCE' ? 'bg-red-500' : 'bg-stone-500'))"></span>
+                      <span class="font-mono text-xs font-bold text-white" x-text="v.unit_code"></span>
+                    </div>
+                    <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-stone-200" x-text="v.status"></span>
+                  </div>
+                  <p class="text-xs font-semibold text-stone-100" x-text="v.driver_name"></p>
+                  <p class="text-[11px] text-stone-400 truncate" x-text="v.assigned_corridor"></p>
+                  <div class="flex items-center justify-between text-[11px] font-mono text-stone-400">
+                    <span x-text="`${v.speed_kmh} km/h · ${v.fuel_level_pct}% fuel`"></span>
+                    <span class="text-[#FB923C]" x-text="v.active_tracking || 'Idle'"></span>
+                  </div>
+                </button>
+              </template>
+            </div>
+
+            <!-- Full-Height Interactive Map Canvas -->
+            <div class="lg:col-span-8 xl:col-span-9 relative min-h-[460px] lg:min-h-[calc(100dvh-185px)]">
+              <div id="otg-fleet-command-map" class="w-full h-full min-h-[460px] lg:min-h-[calc(100dvh-185px)]" aria-label="Full-viewport live fleet map"></div>
+
+              <!-- Advanced Fleet Map Controller (Multi-Theme + 2D/3D + Traffic + Rotate) -->
+              <div class="absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-1.5 max-w-[calc(100%-4rem)]">
+                <div class="inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono">
+                  <button type="button" @click="switchFleetMapStyle('dark')" :class="fleetMapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Dark</button>
+                  <button type="button" @click="switchFleetMapStyle('streets')" :class="fleetMapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Streets</button>
+                  <button type="button" @click="switchFleetMapStyle('satellite')" :class="fleetMapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Satellite</button>
+                  <button type="button" @click="switchFleetMapStyle('light')" :class="fleetMapStyle === 'light' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">Light</button>
+                </div>
+                <div class="inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono font-semibold">
+                  <button type="button" @click="setFleetMapViewMode('2d')" :class="fleetMapViewMode === '2d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">2D</button>
+                  <button type="button" @click="setFleetMapViewMode('3d')" :class="fleetMapViewMode === '3d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2 py-1 rounded">3D</button>
+                </div>
+                <button type="button" @click="toggleFleetTraffic()" :class="fleetTrafficOn ? 'bg-emerald-700 border-emerald-500 text-white' : 'bg-[#141312]/90 border-white/15 text-stone-200 hover:text-white'" class="h-8 px-2.5 rounded-lg border text-[11px] font-mono backdrop-blur-md">Traffic</button>
+                <div class="inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono text-stone-200">
+                  <button type="button" @click="fleetMap && fleetMap.rotateBy(-30)" title="Rotate Left" class="px-1.5 py-0.5 hover:text-white">&cularr;</button>
+                  <button type="button" @click="fleetMap && fleetMap.resetNorth()" title="Reset North" class="px-1.5 py-0.5 hover:text-white">N</button>
+                  <button type="button" @click="fleetMap && fleetMap.rotateBy(30)" title="Rotate Right" class="px-1.5 py-0.5 hover:text-white">&curarr;</button>
+                </div>
+              </div>
+
+              <!-- Floating Selected Driver & Cargo Telemetry Card -->
+              <div x-show="selectedFleetUnit" x-cloak class="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-[390px] z-[400] otg-glass-dark rounded-2xl p-5 text-white space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <div class="flex items-center gap-2">
-                      <span class="font-mono text-sm font-bold text-stone-900" x-text="v.unit_code"></span>
-                      <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="v.mode"></span>
+                      <span class="font-mono text-sm font-bold" x-text="selectedFleetUnit?.unit_code"></span>
+                      <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" x-text="`KYC: ${selectedFleetUnit?.driver_kyc}`"></span>
                     </div>
-                    <p class="text-xs text-stone-600 mt-0.5" x-text="`${v.vehicle_type} ${v.registration_no ? '· ' + v.registration_no : ''}`"></p>
+                    <p class="text-sm font-semibold text-white mt-0.5" x-text="selectedFleetUnit?.driver_name"></p>
+                    <p class="font-mono text-[11px] text-stone-400" x-text="`${selectedFleetUnit?.driver_phone} · ${selectedFleetUnit?.vehicle_type}`"></p>
                   </div>
-                  <span :class="statusBadgeClass(v.status)" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" x-text="v.status"></span>
+                  <button type="button" @click="selectedFleetUnit = null" aria-label="Close telemetry card" class="text-stone-400 hover:text-white text-lg leading-none">&times;</button>
                 </div>
 
-                <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-xs space-y-1">
-                  <p class="font-semibold text-stone-900" x-text="v.assigned_corridor"></p>
-                  <p class="text-stone-500" x-text="`Last gate: ${v.last_checkpoint}`"></p>
+                <div class="grid grid-cols-2 gap-2 text-[11px] font-mono bg-white/5 border border-white/10 rounded-xl p-3">
+                  <div><span class="text-stone-400 block">Container</span><span class="text-white font-semibold" x-text="selectedFleetUnit?.container_number || '—'"></span></div>
+                  <div><span class="text-stone-400 block">GPS Position</span><span class="text-[#FB923C]" x-text="`${Number(selectedFleetUnit?.current_lat || 0).toFixed(3)}, ${Number(selectedFleetUnit?.current_lng || 0).toFixed(3)}`"></span></div>
+                  <div><span class="text-stone-400 block">Active Cargo</span><span class="text-stone-200 truncate block" x-text="selectedFleetUnit?.active_cargo"></span></div>
+                  <div><span class="text-stone-400 block">Speed / Fuel</span><span class="text-white" x-text="`${selectedFleetUnit?.speed_kmh} km/h · ${selectedFleetUnit?.fuel_level_pct}%`"></span></div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <div class="flex justify-between font-mono text-stone-500 mb-1"><span>Payload</span><span x-text="`${v.utilization_pct}%`"></span></div>
-                    <div class="h-1.5 rounded-full bg-stone-200"><div class="h-full rounded-full bg-[#EA580C]" :style="`width: ${v.utilization_pct}%`"></div></div>
-                  </div>
-                  <div>
-                    <div class="flex justify-between font-mono text-stone-500 mb-1"><span>Fuel / Energy</span><span x-text="`${v.fuel_level_pct}%`"></span></div>
-                    <div class="h-1.5 rounded-full bg-stone-200"><div class="h-full rounded-full bg-stone-800" :style="`width: ${v.fuel_level_pct}%`"></div></div>
-                  </div>
-                </div>
-
-                <div class="flex gap-2 pt-1 border-t border-stone-100">
-                  <button type="button" @click="focusVehicleOnMap(v)" class="h-8 px-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 text-xs font-semibold">Locate</button>
-                  <button type="button" @click="cycleVehicleStatus(v, 'DISPATCHED')" class="flex-1 h-8 rounded-lg bg-orange-50 hover:bg-[#EA580C] text-[#C2410C] hover:text-white text-xs font-semibold transition-colors">Dispatch</button>
-                  <button type="button" @click="cycleVehicleStatus(v, 'ACTIVE')" class="flex-1 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold">Active</button>
-                  <button type="button" @click="cycleVehicleStatus(v, 'MAINTENANCE')" class="flex-1 h-8 rounded-lg bg-red-50 hover:bg-red-700 text-red-700 hover:text-white text-xs font-semibold transition-colors">Service</button>
-                </div>
-              </article>
-            </template>
-          </div>
-
-          <!-- Drivers Table -->
-          <div x-show="fleetSubTab === 'drivers'" x-cloak class="rounded-2xl bg-white border border-stone-200 shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm min-w-[640px]">
-                <thead>
-                  <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-mono uppercase tracking-wider text-stone-500">
-                    <th class="py-3.5 px-5">Driver</th>
-                    <th class="py-3.5 px-4">License ID</th>
-                    <th class="py-3.5 px-4">Assigned Unit</th>
-                    <th class="py-3.5 px-4">Status</th>
-                    <th class="py-3.5 px-5 text-right">Completed Runs</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-stone-200">
-                  <template x-for="d in drivers" :key="d.id">
-                    <tr>
-                      <td class="py-3.5 px-5"><p class="font-semibold text-stone-900" x-text="d.full_name"></p><p class="font-mono text-xs text-stone-500" x-text="d.phone"></p></td>
-                      <td class="py-3.5 px-4 font-mono text-xs text-stone-700" x-text="d.license_number"></td>
-                      <td class="py-3.5 px-4 font-mono text-xs font-semibold text-stone-900" x-text="d.vehicle_code"></td>
-                      <td class="py-3.5 px-4"><span :class="statusBadgeClass(d.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="d.status"></span></td>
-                      <td class="py-3.5 px-5 text-right font-mono font-semibold tabular-nums" x-text="d.completed_runs"></td>
-                    </tr>
-                  </template>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Active Transit Checkpoints -->
-          <div x-show="fleetSubTab === 'checkpoints'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <template x-for="s in activeTransitShipments" :key="s.id">
-              <div class="rounded-2xl border border-stone-200 bg-white p-5 space-y-3 shadow-xs">
-                <div class="flex items-start justify-between">
-                  <div>
-                    <p class="font-mono text-sm font-bold text-stone-900" x-text="s.tracking_number"></p>
-                    <p class="text-xs text-stone-600" x-text="`${s.origin} → ${s.destination}`"></p>
-                  </div>
-                  <span :class="statusBadgeClass(s.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border" x-text="s.status"></span>
-                </div>
-                <p class="text-xs text-stone-500" x-text="s.history[0] ? `Last scan: ${s.history[0].location} (${s.history[0].timestamp})` : 'Awaiting scan.'"></p>
-                <div class="flex gap-2">
-                  <button type="button" @click="openCheckpointModal(s)" class="flex-1 h-9 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">Log Checkpoint</button>
-                  <a :href="`/shipment?tracking=${s.tracking_number}`" target="_blank" class="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-stone-300 text-xs font-semibold text-stone-700">Track &nearr;</a>
+                <div class="flex items-center gap-2">
+                  <a x-show="selectedFleetUnit?.active_shipment_url" :href="selectedFleetUnit?.active_shipment_url"
+                     class="otg-btn-press flex-1 inline-flex items-center justify-center h-9 px-3 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold">
+                    View Full Shipment Dossier &rarr;
+                  </a>
+                  <button type="button" @click="cycleVehicleStatus(selectedFleetUnit, selectedFleetUnit.status === 'MAINTENANCE' ? 'ACTIVE' : 'MAINTENANCE')"
+                          class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white"
+                          x-text="selectedFleetUnit?.status === 'MAINTENANCE' ? 'Set Active' : 'Maintenance'"></button>
                 </div>
               </div>
-            </template>
+            </div>
+
           </div>
         </section>
 
@@ -711,24 +709,6 @@
             </div>
           </div>
 
-          <!-- Live Fleet Command Map (Mapbox GL JS / Dark Fallback) -->
-          <div class="rounded-2xl border border-stone-200 bg-[#141312] overflow-hidden shadow-xs">
-            <div class="px-5 py-3 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full bg-[#EA580C] otg-beacon text-[#EA580C]"></span>
-                <span class="font-mono font-semibold text-white">Live Fleet Command Map</span>
-                <span class="text-stone-500">&middot;</span>
-                <span class="font-mono text-stone-400" x-text="mapboxEnv.token ? 'Mapbox GL JS Active' : 'Dark Tile Fallback (paste pk.ey token in CMS for Mapbox GL JS)'"></span>
-              </div>
-              <div class="inline-flex rounded-lg bg-stone-900 border border-stone-700 p-0.5 font-mono text-[11px]">
-                <button type="button" @click="switchFleetMapStyle('dark')" :class="fleetMapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Dark</button>
-                <button type="button" @click="switchFleetMapStyle('streets')" :class="fleetMapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Streets</button>
-                <button type="button" @click="switchFleetMapStyle('satellite')" :class="fleetMapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300'" class="px-2.5 py-1 rounded-md">Satellite</button>
-              </div>
-            </div>
-            <div id="otg-fleet-command-map" class="w-full h-[340px] sm:h-[380px]" aria-label="Live fleet vehicle positions map"></div>
-          </div>
-
           <div class="flex gap-2 border-b border-stone-200 pb-3">
             <button type="button" @click="accountSubTab = 'shippers'" :class="accountSubTab === 'shippers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Shippers (${shippers.length})`"></button>
             <button type="button" @click="accountSubTab = 'receivers'" :class="accountSubTab === 'receivers' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 border border-stone-300'" class="h-10 px-4 rounded-lg text-xs font-semibold" x-text="`Receivers (${receivers.length})`"></button>
@@ -834,15 +814,6 @@
                     Secret token (sk.) detected — Mapbox GL JS in the browser requires your <strong>Public token (pk.ey...)</strong>. Falling back to Open Dark Map until a public token is saved.
                   </p>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-stone-700 mb-1">Default Mapbox Style</label>
-                  <select x-model="siteConfig.mapbox_style" class="w-full h-10 px-3 rounded-lg border border-stone-300 text-sm font-mono">
-                    <option value="mapbox://styles/mapbox/dark-v11">Dark Ops (dark-v11)</option>
-                    <option value="mapbox://styles/mapbox/navigation-night-v1">Navigation Night (navigation-night-v1)</option>
-                    <option value="mapbox://styles/mapbox/streets-v12">Streets (streets-v12)</option>
-                    <option value="mapbox://styles/mapbox/satellite-streets-v12">Satellite Streets (satellite-streets-v12)</option>
-                  </select>
-                </div>
               </div>
             </div>
 
@@ -850,7 +821,19 @@
               <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
                 <h2 class="font-display text-lg font-bold text-stone-900">Pricing, Tax &amp; Invoice Rules</h2>
                 <div class="grid grid-cols-2 gap-3 text-sm">
-                  <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Currency</label><input type="text" x-model="siteConfig.currency_symbol" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Default Storefront &amp; Billing Currency (django-money)</label>
+                    <select x-model="siteConfig.default_currency" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono text-sm">
+                      <option value="NGN">NGN — Nigerian Naira (₦)</option>
+                      <option value="GHS">GHS — Ghanaian Cedi (₵)</option>
+                      <option value="KES">KES — Kenyan Shilling (KSh)</option>
+                      <option value="ZAR">ZAR — South African Rand (R)</option>
+                      <option value="XOF">XOF — West African CFA (CFA)</option>
+                      <option value="USD">USD — US Dollar ($)</option>
+                      <option value="GBP">GBP — British Pound (£)</option>
+                      <option value="EUR">EUR — Euro (€)</option>
+                    </select>
+                  </div>
                   <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Default Tax (%)</label><input type="number" step="0.1" x-model="siteConfig.default_tax_rate" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
                   <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Fuel Surcharge (%)</label><input type="number" step="0.1" x-model="siteConfig.default_fuel_surcharge_pct" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>
                   <div><label class="block text-[11px] font-mono uppercase text-stone-500 mb-1">Net Terms (Days)</label><input type="number" x-model="siteConfig.invoice_terms_days" class="w-full h-10 px-3 rounded-lg border border-stone-300 font-mono" /></div>

@@ -29,12 +29,15 @@ document.addEventListener("alpine:init", () => {
     auditLogs: [],
     siteConfig: {},
 
-    // Filters & Sub-tabs
+    // Filters, Pagination & Fleet Map State
     shipmentStatusFilter: "ALL",
     shipmentModeFilter: "ALL",
+    shipmentPage: 1,
+    shipmentPageSize: 10,
     financeSubTab: "invoices",
     invoiceStatusFilter: "ALL",
-    fleetSubTab: "vehicles",
+    fleetStatusFilter: "ALL",
+    selectedFleetUnit: null,
     accountSubTab: "shippers",
     chatChannel: "general",
 
@@ -44,6 +47,8 @@ document.addEventListener("alpine:init", () => {
     expenseChart: null,
     fleetMap: null,
     fleetMapStyle: "dark",
+    fleetMapViewMode: "3d",
+    fleetTrafficOn: false,
     mapboxEnv: { token: "", style: "mapbox://styles/mapbox/dark-v11" },
 
     // Modals & Dialogs
@@ -163,8 +168,39 @@ document.addEventListener("alpine:init", () => {
       }
       setTimeout(() => {
         this.fleetMap.resize();
-        this.fleetMap.renderFleet(this.vehicles);
+        this.fleetMap.renderFleet(this.filteredFleetVehicles, (v) => {
+          this.selectedFleetUnit = v;
+        });
+        if (!this.selectedFleetUnit && this.vehicles.length) {
+          this.selectedFleetUnit = this.vehicles[0];
+        }
       }, 120);
+    },
+
+    get filteredFleetVehicles() {
+      if (this.fleetStatusFilter === "ALL") return this.vehicles;
+      return this.vehicles.filter((v) => v.status === this.fleetStatusFilter);
+    },
+
+    setFleetStatusFilter(status) {
+      this.fleetStatusFilter = status;
+      if (this.fleetMap) {
+        this.fleetMap.renderFleet(this.filteredFleetVehicles, (v) => {
+          this.selectedFleetUnit = v;
+        });
+      }
+    },
+
+    selectFleetUnit(v) {
+      this.selectedFleetUnit = v;
+      if (this.fleetMap && v.current_lat != null && v.current_lng != null) {
+        this.fleetMap.flyTo(v.current_lat, v.current_lng, 15.5);
+      }
+    },
+
+    setFleetMapViewMode(mode) {
+      this.fleetMapViewMode = mode;
+      if (this.fleetMap) this.fleetMap.setViewMode(mode);
     },
 
     switchFleetMapStyle(preset) {
@@ -172,10 +208,23 @@ document.addEventListener("alpine:init", () => {
       if (this.fleetMap) this.fleetMap.setStyle(preset);
     },
 
+    toggleFleetTraffic() {
+      if (this.fleetMap) this.fleetTrafficOn = this.fleetMap.toggleTraffic();
+    },
+
+    get paginatedShipments() {
+      const start = (this.shipmentPage - 1) * Number(this.shipmentPageSize);
+      return this.filteredShipments.slice(start, start + Number(this.shipmentPageSize));
+    },
+
+    get totalShipmentPages() {
+      return Math.max(1, Math.ceil(this.filteredShipments.length / Number(this.shipmentPageSize)));
+    },
+
     focusVehicleOnMap(v) {
       if (!this.fleetMap) this.initFleetMap();
       if (this.fleetMap && v.current_lat != null && v.current_lng != null) {
-        this.fleetMap.flyTo(v.current_lat, v.current_lng, 9);
+        this.fleetMap.flyTo(v.current_lat, v.current_lng, 15.5);
         document.getElementById("otg-fleet-command-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     },
@@ -193,7 +242,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     get currency() {
-      return this.siteConfig.currency_symbol || "$";
+      return this.siteConfig.currency_symbol || "₦";
     },
 
     get kpis() {

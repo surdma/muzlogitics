@@ -66,6 +66,10 @@
   }
 }
 
+[x-cloak] {
+  display: none !important;
+}
+
 /* ==========================================================================
    Specular Glass & Mirror Surface System
    Optical depth with guaranteed legibility (contrast >= 4.5:1)

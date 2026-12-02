@@ -39,10 +39,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "djmoney",
     "django_cotton",
     "logistic",
     "compressor",
 ]
+
+CURRENCIES = ("NGN", "GHS", "KES", "ZAR", "XOF", "USD", "GBP", "EUR")
+DEFAULT_CURRENCY = "NGN"
 
 LOGIN_URL = "/dashboard/login/"
 LOGIN_REDIRECT_URL = "/dashboard/"

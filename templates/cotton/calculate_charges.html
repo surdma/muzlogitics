@@ -138,7 +138,7 @@
                 <select id="rate-pickup"
                         x-model="pickup"
                         class="w-full min-h-[44px] px-3.5 rounded-lg bg-white border border-stone-300 text-stone-900 text-sm focus:border-[#EA580C] focus:ring-2 focus:ring-orange-200">
-                  <option value="current_location">Doorstep Pickup (+$8)</option>
+                  <option value="current_location">Doorstep Pickup (+{{ site_config.currency_symbol|default:"₦" }}{{ site_config.pickup_fee|floatformat:0 }})</option>
                   <option value="warehouse">Drop-off at On the Go Hub</option>
                 </select>
               </div>
@@ -209,7 +209,7 @@
                         ? 'border-[#EA580C] bg-orange-50 text-[#C2410C] font-semibold'
                         : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'"
                       class="min-h-[44px] px-3 rounded-lg border text-sm transition-colors">
-                Fragile Care (+$12)
+                Fragile Care (+{{ site_config.currency_symbol|default:"₦" }}{{ site_config.fragile_fee|floatformat:0 }})
               </button>
             </div>
 

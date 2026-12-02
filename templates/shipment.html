@@ -43,6 +43,8 @@
        // Map controller
        mapEngine: null,
        mapStyle: 'dark',
+       mapViewMode: '3d',
+       trafficOn: false,
        pollTimer: null,
        mapboxToken: '{{ mapbox_token|escapejs }}',
        mapboxStyle: '{{ mapbox_style|escapejs }}',
@@ -366,13 +368,22 @@
          if (this.mapEngine) this.mapEngine.setStyle(preset);
        },
 
+       setMapViewMode(mode) {
+         this.mapViewMode = mode;
+         if (this.mapEngine) this.mapEngine.setViewMode(mode);
+       },
+
+       toggleMapTraffic() {
+         if (this.mapEngine) this.trafficOn = this.mapEngine.toggleTraffic();
+       },
+
        selectCheckpoint(idx) {
          if (!this.selectedShipment?.history?.length) return;
          const max = this.selectedShipment.history.length - 1;
          this.activeCheckpointIdx = Math.max(0, Math.min(max, idx));
          const ev = this.selectedShipment.history[this.activeCheckpointIdx];
          if (this.mapEngine && ev?.lat != null && ev?.lng != null) {
-           this.mapEngine.flyTo(ev.lat, ev.lng, 10);
+           this.mapEngine.flyTo(ev.lat, ev.lng, 15.5);
          }
        },
 
@@ -555,6 +566,11 @@
           <button type="button" @click="shareLink()"
                   class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-stone-200"
                   x-text="shared ? 'Link Copied' : 'Share'"></button>
+          <button type="button" x-show="selectedShipment?.status !== 'DELIVERED'"
+                  @click="supportSent = false; showSupportModal = true"
+                  class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-stone-200">
+            Delivery Instructions
+          </button>
           <button type="button" @click="showWaybillModal = true"
                   class="h-9 px-3.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-xs font-semibold text-white">
             Waybill &amp; Details
@@ -719,18 +735,37 @@
           </div>
         </div>
 
-        <!-- Bottom-Right Clean Map Controls -->
+        <!-- Bottom Advanced Map Controller Dock (Multi-Theme + 2D/3D + Traffic + Rotate + Point Zoom) -->
         <div class="absolute bottom-4 left-4 right-4 z-[400] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div class="pointer-events-auto inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-xs font-medium">
-            <button type="button" @click="switchMapStyle('dark')" :class="mapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Dark</button>
-            <button type="button" @click="switchMapStyle('streets')" :class="mapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Streets</button>
-            <button type="button" @click="switchMapStyle('satellite')" :class="mapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-3 py-1 rounded-md transition-colors">Satellite</button>
+          <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono">
+              <button type="button" @click="switchMapStyle('dark')" :class="mapStyle === 'dark' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">Dark</button>
+              <button type="button" @click="switchMapStyle('streets')" :class="mapStyle === 'streets' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">Streets</button>
+              <button type="button" @click="switchMapStyle('satellite')" :class="mapStyle === 'satellite' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">Satellite</button>
+              <button type="button" @click="switchMapStyle('light')" :class="mapStyle === 'light' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">Light</button>
+            </div>
+            <div class="inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono font-semibold">
+              <button type="button" @click="setMapViewMode('2d')" :class="mapViewMode === '2d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">2D</button>
+              <button type="button" @click="setMapViewMode('3d')" :class="mapViewMode === '3d' ? 'bg-[#EA580C] text-white' : 'text-stone-300 hover:text-white'" class="px-2.5 py-1 rounded">3D</button>
+            </div>
+            <button type="button" @click="toggleMapTraffic()" :class="trafficOn ? 'bg-emerald-700 border-emerald-500 text-white' : 'bg-[#141312]/90 border-white/15 text-stone-200 hover:text-white'" class="h-8 px-2.5 rounded-lg border text-[11px] font-mono backdrop-blur-md">Traffic</button>
+            <div class="hidden sm:inline-flex rounded-lg bg-[#141312]/90 border border-white/15 p-1 backdrop-blur-md text-[11px] font-mono text-stone-200">
+              <button type="button" @click="mapEngine && mapEngine.rotateBy(-30)" title="Rotate Left" class="px-2 py-0.5 hover:text-white">&cularr;</button>
+              <button type="button" @click="mapEngine && mapEngine.resetNorth()" title="Reset North" class="px-2 py-0.5 hover:text-white">N</button>
+              <button type="button" @click="mapEngine && mapEngine.rotateBy(30)" title="Rotate Right" class="px-2 py-0.5 hover:text-white">&curarr;</button>
+            </div>
           </div>
 
-          <button type="button" @click="mapEngine && mapEngine.recenter()"
-                  class="pointer-events-auto h-9 px-3.5 rounded-lg bg-[#141312]/90 hover:bg-stone-800 border border-white/15 text-white text-xs font-semibold backdrop-blur-md">
-            Fit Full Route
-          </button>
+          <div class="pointer-events-auto flex items-center gap-2">
+            <button type="button" @click="mapEngine && mapEngine.focusCurrent(15.5)"
+                    class="h-8 px-3 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold shadow-sm">
+              Zoom to Cargo
+            </button>
+            <button type="button" @click="mapEngine && mapEngine.fitRoute()"
+                    class="h-8 px-3 rounded-lg bg-[#141312]/90 hover:bg-stone-800 border border-white/15 text-white text-xs font-semibold backdrop-blur-md">
+              Fit Route
+            </button>
+          </div>
         </div>
       </div>
 

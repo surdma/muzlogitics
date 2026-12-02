@@ -29,6 +29,8 @@ from .models import (
     FAQ,
     Invoice,
     InvoiceStatus,
+    LocationPoint,
+    Package,
     PaymentMode,
     Receiver,
     Shipment,
@@ -129,6 +131,12 @@ def _serialize_shipment(item):
         "invoice_id": inv.id if inv else None,
         "invoice_number": inv.invoice_number if inv else None,
         "invoice_status": inv.status if inv else None,
+        "vehicle_code": item.assigned_vehicle.unit_code if item.assigned_vehicle else "Unassigned",
+        "driver_name": item.assigned_driver.full_name if item.assigned_driver else "Unassigned",
+        "driver_kyc_status": item.assigned_driver.kyc_status if item.assigned_driver else "",
+        "container_no": item.container_no or (item.assigned_vehicle.container_number if item.assigned_vehicle else ""),
+        "seal_no": item.seal_no or (item.assigned_vehicle.seal_number if item.assigned_vehicle else ""),
+        "detail_url": f"/dashboard/shipments/{item.tracking_number}/",
         "history": [
             {
                 "id": h.id,
@@ -144,12 +152,17 @@ def _serialize_shipment(item):
 
 
 def _serialize_vehicle(v):
+    primary_driver = v.drivers.first()
+    active_sh = v.shipments.exclude(status=ShipmentStatus.DELIVERED).order_by("-created_at").first() or v.shipments.order_by("-created_at").first()
     return {
         "id": v.id,
         "unit_code": v.unit_code,
         "mode": v.mode,
         "vehicle_type": v.vehicle_type,
         "registration_no": v.registration_no,
+        "container_number": v.container_number,
+        "seal_number": v.seal_number,
+        "tare_weight_kg": float(v.tare_weight_kg),
         "capacity_kg": float(v.capacity_kg),
         "current_load_kg": float(v.current_load_kg),
         "utilization_pct": v.utilization_pct,
@@ -161,6 +174,13 @@ def _serialize_vehicle(v):
         "current_lng": v.current_lng,
         "heading_deg": v.heading_deg,
         "speed_kmh": v.speed_kmh,
+        "driver_name": primary_driver.full_name if primary_driver else "Unassigned",
+        "driver_phone": primary_driver.phone if primary_driver else "—",
+        "driver_kyc": primary_driver.kyc_status if primary_driver else "PENDING",
+        "driver_license": primary_driver.license_number if primary_driver else "—",
+        "active_tracking": active_sh.tracking_number if active_sh else "",
+        "active_shipment_url": f"/dashboard/shipments/{active_sh.tracking_number}/" if active_sh else "",
+        "active_cargo": active_sh.product if active_sh else "Awaiting dispatch",
     }
 
 
@@ -169,7 +189,15 @@ def _serialize_driver(d):
         "id": d.id,
         "full_name": d.full_name,
         "phone": d.phone,
+        "email": d.email,
         "license_number": d.license_number,
+        "license_expiry": d.license_expiry.strftime("%b %d, %Y") if d.license_expiry else "—",
+        "national_id_type": d.national_id_type,
+        "national_id_number": d.national_id_number or "—",
+        "kyc_status": d.kyc_status,
+        "guarantor_name": d.guarantor_name or "—",
+        "guarantor_phone": d.guarantor_phone or "—",
+        "home_address": d.home_address or "—",
         "vehicle_code": d.assigned_vehicle.unit_code if d.assigned_vehicle else "Unassigned",
         "status": d.status,
         "completed_runs": d.completed_runs,
@@ -221,6 +249,7 @@ def _serialize_site_config(cfg):
         "contact_phone": cfg.contact_phone,
         "hub_address": cfg.hub_address,
         "instagram_url": cfg.instagram_url,
+        "default_currency": cfg.default_currency,
         "currency_symbol": cfg.currency_symbol,
         "rate_near_region": float(cfg.rate_near_region),
         "rate_domestic": float(cfg.rate_domestic),
@@ -325,7 +354,7 @@ def dashboard_console(request):
             _ensure_invoice_for_shipment(s, cfg)
 
     shipments_qs = (
-        Shipment.objects.select_related("shipper", "receiver", "invoice")
+        Shipment.objects.select_related("shipper", "receiver", "invoice", "assigned_vehicle", "assigned_driver")
         .prefetch_related("history")
         .order_by("-created_at")
     )
@@ -338,7 +367,7 @@ def dashboard_console(request):
         _serialize_expense(e)
         for e in Expense.objects.select_related("vehicle", "shipment").order_by("-incurred_on", "-created_at")
     ]
-    vehicles_data = [_serialize_vehicle(v) for v in Vehicle.objects.order_by("unit_code")]
+    vehicles_data = [_serialize_vehicle(v) for v in Vehicle.objects.prefetch_related("drivers", "shipments").order_by("unit_code")]
     drivers_data = [_serialize_driver(d) for d in Driver.objects.select_related("assigned_vehicle").order_by("full_name")]
     messages_data = [_serialize_message(m) for m in DispatchMessage.objects.order_by("-created_at")[:80]][::-1]
 
@@ -819,6 +848,23 @@ def api_shipment_telemetry_ping(request, pk):
     shipment.save(update_fields=["current_lat", "current_lng", "progress_pct", "status", "updated_at"])
 
     label = (data.get("location") or f"GPS Ping ({lat:.4f}, {lng:.4f})").strip()
+    speed = int(data.get("speed_kmh") or 65)
+    LocationPoint.objects.create(
+        shipment=shipment,
+        vehicle=shipment.assigned_vehicle,
+        latitude=lat,
+        longitude=lng,
+        speed_kmh=speed,
+        location_label=label,
+        recorded_by=request.user.username,
+    )
+    if shipment.assigned_vehicle:
+        shipment.assigned_vehicle.current_lat = lat
+        shipment.assigned_vehicle.current_lng = lng
+        shipment.assigned_vehicle.speed_kmh = speed
+        shipment.assigned_vehicle.last_checkpoint = label
+        shipment.assigned_vehicle.save(update_fields=["current_lat", "current_lng", "speed_kmh", "last_checkpoint", "updated_at"])
+
     ShipmentHistory.objects.create(
         shipment=shipment,
         location=label,
@@ -830,6 +876,129 @@ def api_shipment_telemetry_ping(request, pk):
     )
     _log_audit(request, "GPS_PING", shipment.tracking_number, f"{lat:.4f}, {lng:.4f} ({real_pct}%)")
     return JsonResponse({"shipment": _serialize_shipment(shipment), "remaining_km": remaining_km})
+
+
+def dashboard_shipment_detail(request, tracking_number):
+    """Dedicated Enterprise Shipment, Container, Driver KYC & GPS Breadcrumb Dossier."""
+    if not _is_authorized_staff(request):
+        return redirect(f"/dashboard/login/?next={request.path}")
+
+    shipment = get_object_or_404(
+        Shipment.objects.select_related(
+            "shipper", "receiver", "assigned_vehicle", "assigned_driver", "invoice"
+        ).prefetch_related("packages", "history", "location_points"),
+        tracking_number__iexact=tracking_number.strip(),
+    )
+    cfg = SiteConfiguration.get_solo()
+    invoice = _ensure_invoice_for_shipment(shipment, cfg)
+    _, remaining_km = compute_route_progress(
+        shipment.origin_lat,
+        shipment.origin_lng,
+        shipment.current_lat,
+        shipment.current_lng,
+        shipment.destination_lat,
+        shipment.destination_lng,
+    )
+    if shipment.status == ShipmentStatus.DELIVERED:
+        remaining_km = 0.0
+
+    packages_data = [
+        {
+            "id": p.id,
+            "piece_type": p.piece_type or "Box",
+            "description": p.description or shipment.product,
+            "quantity": p.quantity,
+            "length": float(p.length),
+            "width": float(p.width),
+            "height": float(p.height),
+            "weight": float(p.weight),
+            "price": float(p.price.amount),
+        }
+        for p in shipment.packages.order_by("id")
+    ]
+
+    location_points_data = [
+        {
+            "id": lp.id,
+            "lat": lp.latitude,
+            "lng": lp.longitude,
+            "speed_kmh": lp.speed_kmh,
+            "heading_deg": lp.heading_deg,
+            "label": lp.location_label,
+            "recorded_by": lp.recorded_by,
+            "timestamp": lp.created_at.strftime("%b %d, %Y · %H:%M"),
+        }
+        for lp in shipment.location_points.order_by("-created_at")
+    ]
+
+    dossier = {
+        "shipment": {**_serialize_shipment(shipment), "remaining_km": remaining_km, "progress": shipment.progress_pct},
+        "driver": _serialize_driver(shipment.assigned_driver) if shipment.assigned_driver else None,
+        "vehicle": _serialize_vehicle(shipment.assigned_vehicle) if shipment.assigned_vehicle else None,
+        "packages": packages_data,
+        "location_points": location_points_data,
+        "invoice": _serialize_invoice(invoice),
+        "site_config": _serialize_site_config(cfg),
+        "operator_name": request.user.username,
+    }
+
+    return render(
+        request,
+        "dashboard/shipment_detail.html",
+        {"dossier_json": json.dumps(dossier), "shipment_obj": shipment},
+    )
+
+
+@require_POST
+def api_add_package(request, pk):
+    if not _is_authorized_staff(request):
+        return JsonResponse({"error": "Authentication required."}, status=403)
+    shipment = get_object_or_404(Shipment, pk=pk)
+    if shipment.status == ShipmentStatus.DELIVERED:
+        return JsonResponse({"error": "Delivered shipments are locked."}, status=400)
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        qty = max(1, int(data.get("quantity") or 1))
+        weight = max(0.1, float(data.get("weight") or 1.0))
+        price = Decimal(str(data.get("price") or "0.00"))
+    except (json.JSONDecodeError, ValueError, InvalidOperation):
+        return JsonResponse({"error": "Enter valid numeric quantity, weight, and value."}, status=400)
+
+    cfg = SiteConfiguration.get_solo()
+    pkg = Package.objects.create(
+        shipment=shipment,
+        piece_type=(data.get("piece_type") or "Crate").strip(),
+        description=(data.get("description") or "Cargo piece").strip(),
+        quantity=qty,
+        length=float(data.get("length") or 40),
+        width=float(data.get("width") or 30),
+        height=float(data.get("height") or 30),
+        weight=weight,
+        price=(price, cfg.default_currency),
+    )
+    shipment.package_count = sum(p.quantity for p in shipment.packages.all())
+    shipment.weight = round(sum(p.weight for p in shipment.packages.all()), 2)
+    shipment.save(update_fields=["package_count", "weight", "updated_at"])
+    _log_audit(request, "ADD_PACKAGE", shipment.tracking_number, f"{qty}x {pkg.piece_type} ({weight} kg)")
+
+    return JsonResponse(
+        {
+            "package": {
+                "id": pkg.id,
+                "piece_type": pkg.piece_type,
+                "description": pkg.description,
+                "quantity": pkg.quantity,
+                "length": float(pkg.length),
+                "width": float(pkg.width),
+                "height": float(pkg.height),
+                "weight": float(pkg.weight),
+                "price": float(pkg.price.amount),
+            },
+            "package_count": shipment.package_count,
+            "total_weight": shipment.weight,
+        },
+        status=201,
+    )
 
 
 @require_POST
@@ -1004,6 +1173,7 @@ def api_save_site_config(request):
         "contact_phone",
         "hub_address",
         "instagram_url",
+        "default_currency",
         "currency_symbol",
         "mapbox_access_token",
         "mapbox_style",

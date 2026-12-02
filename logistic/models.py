@@ -160,6 +160,16 @@ class Shipment(BaseModel):
     distance_km = models.FloatField(default=0.0)
     progress_pct = models.PositiveSmallIntegerField(default=15)
 
+    # Assigned Fleet Asset, Driver & Container Metadata
+    assigned_vehicle = models.ForeignKey(
+        "Vehicle", on_delete=models.SET_NULL, null=True, blank=True, related_name="shipments"
+    )
+    assigned_driver = models.ForeignKey(
+        "Driver", on_delete=models.SET_NULL, null=True, blank=True, related_name="shipments"
+    )
+    container_no = models.CharField(max_length=50, blank=True, default="")
+    seal_no = models.CharField(max_length=50, blank=True, default="")
+
     def save(self, *args, **kwargs):
         if not self.tracking_number:  # Generate only if not already set
             current_date = timezone.now().strftime(
@@ -227,7 +237,7 @@ class Package(BaseModel):
         default=0.0, help_text="Weight of the package in kilograms (e.g., 0.0)."
     )
     
-    price = MoneyField(max_digits=14, decimal_places=2, default_currency='USD', default=0)
+    price = MoneyField(max_digits=14, decimal_places=2, default_currency="NGN", default=0)
 
     def __str__(self):
         return f"Package for Shipment {self.shipment.tracking_number}"
@@ -323,27 +333,41 @@ class SiteConfiguration(BaseModel):
     )
     instagram_url = models.URLField(default="https://www.instagram.com/")
 
-    # Dynamic Rate Calculator Pricing
-    currency_symbol = models.CharField(max_length=8, default="$")
-    rate_near_region = models.DecimalField(max_digits=8, decimal_places=2, default=18.00)
-    rate_domestic = models.DecimalField(max_digits=8, decimal_places=2, default=34.00)
+    # Dynamic Rate Calculator Pricing (Africa-first NGN defaults)
+    default_currency = models.CharField(
+        max_length=8,
+        default="NGN",
+        choices=[
+            ("NGN", "Nigerian Naira (₦)"),
+            ("GHS", "Ghanaian Cedi (₵)"),
+            ("KES", "Kenyan Shilling (KSh)"),
+            ("ZAR", "South African Rand (R)"),
+            ("XOF", "West African CFA (CFA)"),
+            ("USD", "US Dollar ($)"),
+            ("GBP", "British Pound (£)"),
+            ("EUR", "Euro (€)"),
+        ],
+    )
+    currency_symbol = models.CharField(max_length=8, default="₦")
+    rate_near_region = models.DecimalField(max_digits=12, decimal_places=2, default=12500.00)
+    rate_domestic = models.DecimalField(max_digits=12, decimal_places=2, default=28500.00)
     rate_international = models.DecimalField(
-        max_digits=8, decimal_places=2, default=88.00
+        max_digits=12, decimal_places=2, default=145000.00
     )
-    pickup_fee = models.DecimalField(max_digits=8, decimal_places=2, default=8.00)
-    per_kg_domestic = models.DecimalField(max_digits=8, decimal_places=2, default=2.80)
+    pickup_fee = models.DecimalField(max_digits=12, decimal_places=2, default=5500.00)
+    per_kg_domestic = models.DecimalField(max_digits=12, decimal_places=2, default=1800.00)
     per_kg_international = models.DecimalField(
-        max_digits=8, decimal_places=2, default=6.50
+        max_digits=12, decimal_places=2, default=8500.00
     )
-    fragile_fee = models.DecimalField(max_digits=8, decimal_places=2, default=12.00)
+    fragile_fee = models.DecimalField(max_digits=12, decimal_places=2, default=9500.00)
     express_domestic_fee = models.DecimalField(
-        max_digits=8, decimal_places=2, default=18.00
+        max_digits=12, decimal_places=2, default=15000.00
     )
     express_intl_fee = models.DecimalField(
-        max_digits=8, decimal_places=2, default=45.00
+        max_digits=12, decimal_places=2, default=55000.00
     )
-    insurance_fee = models.DecimalField(max_digits=8, decimal_places=2, default=14.00)
-    packaging_fee = models.DecimalField(max_digits=8, decimal_places=2, default=9.00)
+    insurance_fee = models.DecimalField(max_digits=12, decimal_places=2, default=12000.00)
+    packaging_fee = models.DecimalField(max_digits=12, decimal_places=2, default=6500.00)
 
     # Enterprise Billing & Invoice Defaults
     default_tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=7.50)
@@ -371,8 +395,23 @@ class SiteConfiguration(BaseModel):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
 
+    def save(self, *args, **kwargs):
+        symbol_map = {
+            "NGN": "₦",
+            "GHS": "₵",
+            "KES": "KSh ",
+            "ZAR": "R",
+            "XOF": "CFA ",
+            "USD": "$",
+            "GBP": "£",
+            "EUR": "€",
+        }
+        self.currency_symbol = symbol_map.get(self.default_currency, "₦")
+        super().save(*args, **kwargs)
+
     def to_pricing_dict(self):
         return {
+            "currency_code": self.default_currency,
             "currency": self.currency_symbol,
             "near_region": float(self.rate_near_region),
             "domestic": float(self.rate_domestic),
@@ -413,6 +452,9 @@ class Vehicle(BaseModel):
     current_lng = models.FloatField(default=3.3792)
     heading_deg = models.PositiveSmallIntegerField(default=45)
     speed_kmh = models.PositiveSmallIntegerField(default=68)
+    container_number = models.CharField(max_length=50, blank=True, default="")
+    seal_number = models.CharField(max_length=50, blank=True, default="")
+    tare_weight_kg = models.FloatField(default=2200.0)
 
     @property
     def utilization_pct(self):
@@ -430,10 +472,25 @@ class DriverStatus(models.TextChoices):
     OFF_DUTY = "OFF_DUTY", "Off Duty"
 
 
+class KYCStatus(models.TextChoices):
+    VERIFIED = "VERIFIED", "Verified"
+    PENDING = "PENDING", "Pending Review"
+    EXPIRED = "EXPIRED", "Expired"
+
+
 class Driver(BaseModel):
     full_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=30)
+    email = models.EmailField(blank=True, default="")
     license_number = models.CharField(max_length=50, unique=True)
+    license_expiry = models.DateField(null=True, blank=True)
+    national_id_type = models.CharField(max_length=30, default="NIN")
+    national_id_number = models.CharField(max_length=60, blank=True, default="")
+    kyc_status = models.CharField(max_length=20, choices=KYCStatus.choices, default=KYCStatus.VERIFIED)
+    guarantor_name = models.CharField(max_length=120, blank=True, default="")
+    guarantor_phone = models.CharField(max_length=30, blank=True, default="")
+    home_address = models.TextField(blank=True, default="")
+    photo_url = models.CharField(max_length=500, blank=True, default="")
     assigned_vehicle = models.ForeignKey(
         Vehicle, on_delete=models.SET_NULL, null=True, blank=True, related_name="drivers"
     )
@@ -442,6 +499,29 @@ class Driver(BaseModel):
 
     def __str__(self):
         return self.full_name
+
+
+class LocationPoint(BaseModel):
+    """Exact GPS coordinate breadcrumb for a shipment and/or fleet vehicle."""
+
+    shipment = models.ForeignKey(
+        Shipment, on_delete=models.CASCADE, null=True, blank=True, related_name="location_points"
+    )
+    vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.SET_NULL, null=True, blank=True, related_name="location_points"
+    )
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    speed_kmh = models.PositiveSmallIntegerField(default=0)
+    heading_deg = models.PositiveSmallIntegerField(default=0)
+    location_label = models.CharField(max_length=180, blank=True, default="")
+    recorded_by = models.CharField(max_length=80, default="GPS Telemetry")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"({self.latitude:.4f}, {self.longitude:.4f}) - {self.location_label}"
 
 
 class InvoiceStatus(models.TextChoices):

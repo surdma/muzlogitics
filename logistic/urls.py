@@ -2,6 +2,7 @@ from django.urls import path
 from .views import home, service, about, shipment, contact, faq, privacy, terms, api_public_track
 from .admin_views import (
     api_add_checkpoint,
+    api_add_package,
     api_create_account,
     api_create_driver,
     api_create_expense,
@@ -20,6 +21,7 @@ from .admin_views import (
     dashboard_console,
     dashboard_login,
     dashboard_logout,
+    dashboard_shipment_detail,
     export_finance_csv,
     export_shipments_csv,
 )
@@ -42,12 +44,14 @@ urlpatterns = [
     path("dashboard/login/", dashboard_login, name="dashboard_login"),
     path("dashboard/logout/", dashboard_logout, name="dashboard_logout"),
     path("dashboard/", dashboard_console, name="dashboard_console"),
+    path("dashboard/shipments/<str:tracking_number>/", dashboard_shipment_detail, name="dashboard_shipment_detail"),
     path("dashboard/export/shipments.csv", export_shipments_csv, name="dashboard_export_csv"),
     path("dashboard/export/finance.csv", export_finance_csv, name="dashboard_export_finance_csv"),
 
     # Enterprise Operations JSON APIs
     path("dashboard/api/shipments/create/", api_create_shipment, name="api_create_shipment"),
     path("dashboard/api/shipments/<int:pk>/checkpoint/", api_add_checkpoint, name="api_add_checkpoint"),
+    path("dashboard/api/shipments/<int:pk>/packages/add/", api_add_package, name="api_add_package"),
     path("dashboard/api/shipments/<int:pk>/telemetry/", api_shipment_telemetry_ping, name="api_shipment_telemetry_ping"),
     path("dashboard/api/shipments/<int:pk>/delete/", api_delete_shipment, name="api_delete_shipment"),
     path("dashboard/api/geo/search/", api_geo_search, name="api_geo_search"),
