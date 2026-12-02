@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlparse
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -17,9 +18,20 @@ DEBUG = config(
     cast=bool,
     default=True,
 )
-CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS").split(",")
-CORS_ALLOWED_ORIGINS = config("CSRF_TRUSTED_ORIGINS").split(",")
-ALLOWED_HOSTS = config("ALLOWED_HOSTS").split(",")
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in config(
+        "CSRF_TRUSTED_ORIGINS",
+        default="http://127.0.0.1:8000,http://localhost:8000",
+    ).split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGINS = CSRF_TRUSTED_ORIGINS
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in config("ALLOWED_HOSTS", default="127.0.0.1,localhost").split(",")
+    if host.strip()
+]
 
 
 INSTALLED_APPS = [
@@ -76,12 +88,35 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "core.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+SQLITE_DATABASE = {
+    "ENGINE": "django.db.backends.sqlite3",
+    "NAME": BASE_DIR / "db.sqlite3",
 }
+
+
+def _postgres_config_from_url(database_url: str) -> dict:
+    parsed = urlparse(database_url)
+    db_config = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(parsed.path.lstrip("/")),
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname or "",
+        "PORT": str(parsed.port or 5432),
+        "CONN_MAX_AGE": 600,
+    }
+    query_options = dict(parse_qsl(parsed.query))
+    if query_options:
+        db_config["OPTIONS"] = query_options
+    return db_config
+
+
+DATABASE_URL = config("DATABASE_URL", default="").strip()
+
+if not DEBUG and DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    DATABASES = {"default": _postgres_config_from_url(DATABASE_URL)}
+else:
+    DATABASES = {"default": SQLITE_DATABASE}
 
 AUTH_PASSWORD_VALIDATORS = [
     {
