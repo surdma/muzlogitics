@@ -63,13 +63,17 @@ Then open:
 ### Running Locally
 
 1. Clone the repository and copy `.env.example` to `.env`.
-2. Install the project dependencies (`pip install -r requirements.txt` or `poetry install`).
-3. Set up the database and create your admin login:
+2. Generate a new `SECRET_KEY` and paste it into your `.env` file:
+   ```bash
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+3. Install the project dependencies (`pip install -r requirements.txt` or `poetry install`).
+4. Set up the database and create your admin login:
    ```bash
    python manage.py migrate
    python manage.py createsuperuser
    ```
-4. Start the app:
+5. Start the app:
    ```bash
    python manage.py runserver
    ```
