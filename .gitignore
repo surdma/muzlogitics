@@ -7,3 +7,4 @@ dump.rdb
 venv
 package.json
 /.venv
+/docs
